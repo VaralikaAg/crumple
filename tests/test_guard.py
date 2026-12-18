@@ -210,7 +210,8 @@ class TestAgentLoop(unittest.TestCase):
     def edits(self, repl):
         return {"summary": "s", "edits": [{"find": '"Pay now"', "replace": f'"{repl}"'}]}
 
-    def run_agent(self, replies, guard_returns, held=None, budget=None, client=None):
+    def run_agent(self, replies, guard_returns, held=None, budget=None, client=None,
+                  on_event=None, stop_event=None, eyes=True):
         client = client or self.Client(replies)
         self.guard_calls = iter(guard_returns)
         with self.mock.patch.object(fix, "_guard_check", side_effect=lambda *a: next(self.guard_calls)):
@@ -219,12 +220,13 @@ class TestAgentLoop(unittest.TestCase):
                 [{"rule": "cut_off_text", "state": "Checkout@large-text", "subject": "Pay now",
                   "detail": "cut"}],
                 self.tmp / "run", self.tmp / "orig.png", [], {}, client, held=held,
-                budget=budget, log=lambda *_: None)
+                budget=budget, log=lambda *_: None, on_event=on_event,
+                stop_event=stop_event, eyes=eyes)
         return cand, src, client
 
     def failing(self, subject="Pay now", state="Checkout@large-text"):
         return ([{"rule": "cut_off_text", "state": state, "subject": subject, "detail": "cut"}],
-                ([], [], []), 0.01)
+                ([], [], []), 0.01, [])
 
     def test_turn_budget_ends_the_loop(self):
         # Distinct proposals, distinct failures: nothing passes, so turns run out.
@@ -259,7 +261,7 @@ class TestAgentLoop(unittest.TestCase):
 
     def test_passing_check_ends_loop_and_returns_source(self):
         cand, src, _ = self.run_agent([self.call(self.edits("Bestellen"))],
-                                      [([], ([], [], []), 0.02)])
+                                      [([], ([], [], []), 0.02, [])])
         self.assertTrue(cand["passed"])
         self.assertIsNone(cand["rejected_by"])
         self.assertIn('"Bestellen"', src)
@@ -271,7 +273,7 @@ class TestAgentLoop(unittest.TestCase):
         failures = self.failing("Pay now")[0] + self.failing("Secret Label", "Checkout.german@large-text")[0]
         cand, _, client = self.run_agent(
             [self.call(self.edits("a")), {"role": "assistant", "content": "done"}],
-            [(failures, ([], [], []), 0.01)], held=held)
+            [(failures, ([], [], []), 0.01, [])], held=held)
         self.assertEqual(cand["rejected_by"], ["still failing: cut_off_text:Pay now"])
         tool_msgs = [m for m in client.seen[-1] if m.get("role") == "tool"]
         blob = " ".join(str(m.get("content")) for m in tool_msgs)
@@ -298,6 +300,101 @@ class TestAgentLoop(unittest.TestCase):
 
         cand, _, _ = self.run_agent([], [], client=Boom())
         self.assertEqual(cand["rejected_by"], ["model call failed: boom"])
+
+    def test_stop_event_ends_the_search_early(self):
+        # Credit saver: a sibling candidate already passed, so the agent stops
+        # between turns instead of burning its remaining budget.
+        import threading
+        stop = threading.Event()
+        stop.set()
+        cand, _, _ = self.run_agent([self.call(self.edits("a"))], [], stop_event=stop)
+        self.assertEqual(cand["rejected_by"], ["race: another candidate already passed"])
+
+    def test_eyes_falls_back_to_text_when_the_route_rejects_images(self):
+        # Eyes: the image is context for the model; if the served route can't take
+        # it, the same turn is retried text-only instead of failing the candidate.
+        import json as _json
+        from crumple import nexus
+
+        cdir = self.tmp / "run" / "candidate-c41"
+        cdir.mkdir(parents=True)
+        (cdir / "Checkout__large-text.png").write_bytes(
+            (Path(__file__).parent / "data-german-ax5.png").read_bytes())
+
+        class VisionlessRoute:
+            def __init__(self):
+                self.calls = 0
+                self.edits_iter = iter(["a", "b"])
+
+            def tool_chat(self, messages, tools, step=""):
+                self.calls += 1
+                if fix._has_image(messages):
+                    raise nexus.NexusError("HTTP 400: image part not supported")
+                args = {"summary": "s", "edits": [{"find": '"Pay now"',
+                                                  "replace": f'"{next(self.edits_iter)}"'}]}
+                return ({"role": "assistant", "content": None, "tool_calls": [{
+                    "id": f"t{self.calls}", "type": "function",
+                    "function": {"name": "check_screen", "arguments": _json.dumps(args)}}]},
+                    {"step": step, "served_model": "fake", "ms": 1,
+                     "tokens_in": 10, "tokens_out": 10, "usd": None})
+
+        client = VisionlessRoute()
+        self.guard_calls = iter([self.failing(), self.failing()])
+        with self.mock.patch.object(fix, "_guard_check", side_effect=lambda *a: next(self.guard_calls)):
+            cand, _ = fix.run_agent_candidate(
+                "c41", self.root, "Checkout", "CheckoutView.swift", self.src, ["Checkout"],
+                [{"rule": "cut_off_text", "state": "Checkout@large-text", "subject": "Pay now",
+                  "detail": "cut"}],
+                self.tmp / "run", self.tmp / "orig.png", [], {}, client,
+                budget={"max_turns": 2, "max_tool_calls": 4}, log=lambda *_: None)
+        # turn 1 (text) + turn 2 (image rejected, retried text) = 3 model calls
+        self.assertEqual(client.calls, 3)
+        self.assertTrue(cand.get("eyes_fallback"))
+        self.assertEqual(cand["rejected_by"], ["budget: turns"])
+
+    def test_turn_events_and_transcript_are_recorded(self):
+        events = []
+        cand, _, _ = self.run_agent(
+            [self.call(self.edits("a")), self.call(self.edits("b")), {"role": "assistant", "content": "done"}],
+            [self.failing("Pay now"), self.failing("Pay now2")], on_event=lambda k, **d: events.append((k, d)))
+        turns = [e for k, e in events if k == "agent_turn"]
+        self.assertEqual(len(turns), 2)
+        self.assertEqual(turns[0]["failures_before"], 1)   # the initial finding count
+        self.assertEqual(turns[0]["failures_after"], 1)
+        self.assertEqual(turns[1]["failures_before"], 1)
+        self.assertTrue(turns[0]["hunks"])                 # the live code card: only changed lines
+        self.assertIn("+", turns[0]["hunks"][0] if turns[0]["hunks"] else [""])
+        self.assertEqual(cand["turns"][0]["turn"], 1)
+        self.assertFalse(cand["turns"][0]["passed"])
+
+    def test_hunks_show_only_changed_regions(self):
+        old = "".join(f"line{i}\n" for i in range(20))
+        new = old.replace("line5", "LINE5")
+        hunks = fix._hunks(old, new)
+        self.assertTrue(any("+LINE5" in h for h in hunks))
+        self.assertTrue(any("-line5" in h for h in hunks))
+        self.assertNotIn("---", hunks)
+        self.assertIn("line2", "\n".join(hunks))    # context around the change stays
+        self.assertNotIn("line15", "\n".join(hunks))  # far-away code does not
+
+    def test_boxes_match_findings_to_node_frames(self):
+        nodes = [
+            {"role": "button", "label": "Pay now", "frame": [10, 20, 100, 44]},
+            {"role": "button", "label": "Cancel", "frame": [120, 20, 80, 44]},
+            {"role": "text", "label": "Checkout", "frame": [16, 60, 150, 40]},
+        ]
+        findings = [
+            {"rule": "cut_off_text", "subject": "Pay now", "detail": 'button "Pay now" is cut off'},
+            {"rule": "overlap", "subject": "Cancel / Pay now", "detail": "Cancel overlaps Pay now"},
+            {"rule": "no_label", "subject": "something unmatched", "detail": "no label"},
+        ]
+        boxes = fix._boxes(findings, nodes)
+        self.assertEqual(len(boxes), 2)  # unmatched finding skipped, not a crash
+        self.assertEqual(boxes[0][:4], (10, 20, 100, 44))
+        self.assertIn("Pay now", boxes[0][4])
+        # For an overlap subject, either element's box is a valid marker; the first
+        # matching node in tree order wins (here: Pay now, not Cancel).
+        self.assertEqual(boxes[1][:4], (10, 20, 100, 44))
 
 
 class TestGuard(unittest.TestCase):
@@ -441,6 +538,50 @@ class TestReport(unittest.TestCase):
         self.assertIn("scroll", html)
         self.assertIn("served model", html)
         self.assertNotIn(str(d.parent), html)  # no absolute paths leak into the report
+
+
+class TestLiveView(unittest.TestCase):
+    """live.html: the run talks to the user in screenshot cards, self-refreshing."""
+
+    def setUp(self):
+        from crumple import live
+        self.live = live
+        self.tmp = Path(tempfile.mkdtemp())
+        self.png = self.tmp / "state.png"
+        self.png.write_bytes((Path(__file__).parent / "data-german-ax5.png").read_bytes())
+
+    def tearDown(self):
+        __import__("shutil").rmtree(self.tmp, ignore_errors=True)
+
+    def test_each_event_rewrites_a_self_refreshing_page(self):
+        v = self.live.LiveView(self.tmp)
+        v.event("status", text="fixing Checkout")
+        v.event("round", round=1, strategies=["reflow", "wrap", "scroll", "agent"])
+        v.event("agent_turn", turn=2, summary="wrap the buttons", file="CheckoutView.swift",
+                hunks=["@@ -1,3 +1,3 @@", "-    HStack {", "+    WrappingRow {"],
+                failures_before=92, failures_after=40, png=str(self.png),
+                boxes=[(10, 20, 100, 44, "[cut_off_text] button cut off")], eyes=True)
+        v.event("candidate", cand={"id": "c11", "strategy": "scroll", "passed": False,
+                                   "rejected_by": ["still failing"], "elapsed_s": 63.0},
+                pngs={"before": None, "after": None})
+        page = v.path.read_text()
+        self.assertIn('http-equiv="refresh"', page)
+        self.assertIn("fixing Checkout", page)
+        self.assertIn("agent turn 2", page)
+        self.assertIn("92 → <b>40</b>", page)
+        self.assertIn("data:image/png;base64,", page)
+        self.assertIn("class=\"box\"", page)          # red box over the failing element
+        self.assertIn("<del>-    HStack {</del>", page)  # live code hunks, changed lines only
+        self.assertIn("<ins>+    WrappingRow {</ins>", page)
+        self.assertIn("c11 scroll", page)
+        # newest card first: the candidate card sits before the agent-turn card
+        self.assertLess(page.index("c11 scroll"), page.index("agent turn 2"))
+
+    def test_done_event_sets_final_status_and_survives_on_disk(self):
+        v = self.live.LiveView(self.tmp)
+        v.event("done", text="fixed by agent")
+        self.assertTrue(v.path.exists())
+        self.assertIn("fixed by agent", v.path.read_text())
 
 
 if __name__ == "__main__":

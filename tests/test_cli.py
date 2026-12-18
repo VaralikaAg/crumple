@@ -9,6 +9,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from crumple import checks, cli
 
 
+class TestArgValidation(unittest.TestCase):
+    """--strategies fails at parse time: a typo must not cost a render pass."""
+
+    def test_unknown_strategy_exits_before_any_engine_work(self):
+        rc = cli.main(["fix", "Checkout", "--strategies", "bogus"])
+        self.assertEqual(rc, 2)
+
+    def test_valid_comma_list_parses(self):
+        rc = cli.main(["fix", "Checkout", "--strategies", "scroll,agent", "--repo", "/nonexistent"])
+        # strategies are fine; it fails later on the missing repo, not on the flag
+        self.assertEqual(rc, 2)
+
+
+
 class TestScreenFixtures(unittest.TestCase):
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())

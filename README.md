@@ -41,9 +41,12 @@ ln -s "$PWD/.build/release/simless" ~/.local/bin/simless
 pip install -e .
 cd demo/CheckoutDemo
 crumple check Checkout
+crumple fix Checkout --live     # live.html: screenshot cards + code hunks, self-refreshing
+crumple fix Checkout --strategies scroll,agent   # fewer tokens for a daily run
 ```
 
-Exit codes: `0` no failures, `1` failures found, `2` could not run.
+Exit codes: `0` no failures, `1` failures found, `2` could not run. With `--live`, open
+the printed `live.html` in a browser while the run goes; the final frame stays on disk.
 
 Run results (records, renders, reports, evidence videos) are kept outside the repo in
 `../Evidence/`; the tool writes `.crumple/runs/` inside the app repo at runtime, which
@@ -83,6 +86,13 @@ A finding counts as caused by a state only if the default state passes the same 
 Recorded runs from the real Nexus API (passing fixes, rejected baseline, honest failures,
 open-source app): [`docs/`](docs/), published on GitHub Pages.
 
+- **Live view + eyes + early stop, real run** (`20261218-204418`, `crumple fix Checkout --live`):
+  the agent's two turns received the worst failing render as context (images accepted
+  by Auto, no fallback; failures 62 → 10 → 3) and it stopped the moment `scroll`
+  passed — `race: another candidate already passed`, 4.3k/3.9k tokens vs 16.9k/18.1k
+  for a full agent run. Winner: `scroll`, 38 lines, 79.5 s. The run as the user saw it:
+  [`docs/runs/20261218-204418-live.html`](docs/runs/20261218-204418-live.html)
+  (screenshot cards with red boxes, live code hunks, agent turns).
 - **Agent candidate, real run** (`20261218-191014`, `crumple fix Checkout`): the
   tool-using agent iterated 6 `check_screen` turns against its own renders and won the
   race — all three one-shot strategies were guard-rejected, the agent's 89-line fix (a

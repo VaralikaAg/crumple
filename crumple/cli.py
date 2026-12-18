@@ -7,7 +7,7 @@ import time
 
 import difflib
 
-from . import checks, engine, fix, nexus, ocr, report
+from . import checks, engine, fix, live, nexus, ocr, report
 from . import states as stategen
 
 # Fixed grid: no AI decides these. Each state is (id_suffix, device, dark, text_size, locale).
@@ -138,9 +138,24 @@ def main(argv=None):
     f.add_argument("--apply", action="store_true", help="write the winning patch to your file")
     f.add_argument("--baseline", choices=["oneshot"],
                    help="evidence baseline: one generic 'make it robust' ask, no findings, one round")
+    f.add_argument("--live", action="store_true",
+                   help="write live.html in the run dir as the run happens: screenshot cards, "
+                        "code hunks, agent turns. Open it in a browser; it refreshes itself")
+    f.add_argument("--strategies", default=None,
+                   help="comma-separated subset of reflow,wrap,scroll,agent (default: all four). "
+                        "A trusted daily run can use e.g. 'scroll,agent' to spend fewer tokens")
     f.add_argument("--json", action="store_true", help="print the run record as JSON")
     a = ap.parse_args(argv)
     a.t_start = time.monotonic()  # total_wall_s: the one-command cost for the benchmark
+    if a.cmd == "fix" and getattr(a, "strategies", None):
+        # Fail at parse time, not after the check phase: a typo should cost
+        # milliseconds, not a full render pass.
+        bad = [s.strip() for s in a.strategies.split(",")
+               if s.strip() and s.strip() not in fix.STRATEGIES + ["oneshot"]]
+        if bad:
+            print(f"crumple: unknown strategies {bad}; choose from {fix.STRATEGIES + ['oneshot']}",
+                  file=sys.stderr)
+            return 2
 
     try:
         root = engine.find_root(a.repo)
@@ -261,12 +276,22 @@ def run_fix_command(a, root, run_id, run_dir, states, failures, new, existing, f
     orig_png = run_dir / f"{safe_name(a.screen + '@default')}.png"
     baseline = getattr(a, "baseline", None)
     strategies = ["oneshot"] if baseline == "oneshot" else None
+    if strategies is None and getattr(a, "strategies", None):
+        strategies = [s.strip() for s in a.strategies.split(",") if s.strip()] or None
+    on_event = None
+    if getattr(a, "live", False):
+        live_view = live.LiveView(run_dir)
+        on_event = live_view.event
+        print(f"  live view: {live_view.path} (open in a browser; it refreshes itself)")
     t0 = time.monotonic()
     candidates, winner, winner_source = fix.run_fix(
         root, a.screen, path.relative_to(root), source, fixtures,
         [] if strategies else visible, run_dir, orig_png, default_nodes, nexus_meta, client,
-        max_rounds=1 if strategies else 2, strategies=strategies, held=held)
+        max_rounds=1 if strategies else 2, strategies=strategies, held=held,
+        on_event=on_event)
     record["fix_wall_s"] = round(time.monotonic() - t0, 1)
+    if on_event:
+        on_event("done", text=("fixed by " + winner["strategy"]) if winner else "not fixed")
     if baseline:
         record["baseline"] = baseline
 

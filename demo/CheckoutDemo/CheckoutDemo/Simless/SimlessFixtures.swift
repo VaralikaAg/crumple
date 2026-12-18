@@ -35,14 +35,14 @@ func simlessFixtures(_ r: SimlessRegistry) {
     r.add("AccountScreen") { AccountScreenView() }
     r.add("ReceiptScreen") { ReceiptScreenView() }
     // crumple:nexus-states begin
-    r.add("Checkout.n0") { CheckoutView(name: "Ana", cta: "Jetzt sicher bezahlen") }
-    r.add("Checkout.n1") { CheckoutView(name: "Ana", cta: "Kostenpflichtige Bestellung jetzt abschließen") }
-    r.add("Checkout.n2") { CheckoutView(name: "Maximiliane Alexandrovna von Hohenberg-Zweibrücken", cta: "Pay now") }
-    r.add("Checkout.n3") { CheckoutView(name: "Wolfeschlegelsteinhausenbergerdorff", cta: "Pay now") }
-    r.add("Checkout.n4") { CheckoutView(name: "", cta: "Pay now") }
-    r.add("Checkout.n5") { CheckoutView(name: "Ana", cta: "") }
-    r.add("Checkout.n6") { CheckoutView(name: "Maximiliane Alexandrovna von Hohenberg-Zweibrücken", cta: "Kostenpflichtige Bestellung jetzt abschließen") }
-    r.add("Checkout.n7") { CheckoutView(name: "محمد بن عبدالرحمن آل سعود", cta: "Pay now") }
+    r.add("Checkout.n0") { CheckoutView(name: "Ana", cta: "Jetzt bezahlen und Karte für später speichern") }
+    r.add("Checkout.n1") { CheckoutView(name: "Ana", cta: "") }
+    r.add("Checkout.n2") { CheckoutView(name: "Ana", cta: "الآن الدفع باستخدام البطاقة المحفوظة وإتمام الطلب") }
+    r.add("Checkout.n3") { CheckoutView(name: "Ana", cta: "Pay DE89370400440532013000 now") }
+    r.add("Checkout.n4") { CheckoutView(name: "Ana", cta: "Pay €1,234,567.89 now") }
+    r.add("Checkout.n5") { CheckoutView(name: "Maximiliana Wilhelmina von Hohenberg-Schaumburg", cta: "Pay now") }
+    r.add("Checkout.n6") { CheckoutView(name: "", cta: "Pay now") }
+    r.add("Checkout.n7") { CheckoutView(name: "山田太郎佐藤花子鈴木一郎高橋美咲", cta: "Pay now") }
     // crumple:nexus-states end
 }
 #endif

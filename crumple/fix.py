@@ -4,10 +4,13 @@ Each candidate runs in its own temporary copy of the repo (deleted afterwards),
 so model-written Swift never touches the user's files and never sees held-out
 states. The user's file is written only with --apply.
 """
+import base64
 import concurrent.futures
+import difflib
 import json
 import shutil
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -182,12 +185,46 @@ def apply_edits(source, edits):
     return source, None
 
 
+def _hunks(old, new, context=3, cap=60):
+    """Unified-diff lines (no file headers), capped: the live code card shows only
+    what changed, never the whole file."""
+    out = []
+    for line in difflib.unified_diff(old.splitlines(), new.splitlines(), lineterm="", n=context):
+        if line.startswith(("---", "+++")):
+            continue
+        out.append(line)
+        if len(out) >= cap:
+            out.append("…")
+            break
+    return out
+
+
+def _has_image(messages):
+    return any(isinstance(m.get("content"), list)
+               and any(p.get("type") == "image_url" for p in m["content"]) for m in messages)
+
+
+def _boxes(findings, nodes, limit=4):
+    """Red-box frames (points) for failing findings, matched by label to nodes."""
+    out = []
+    for f in findings:
+        for n in nodes:
+            label = (n.get("label") or "").strip()
+            if label and label in str(f.get("subject", "")):
+                x, y, w, h = n.get("frame") or [0, 0, 0, 0]
+                out.append((x, y, w, h, f'[{f["rule"]}] {f.get("detail", "")[:80]}'))
+                break
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _guard_check(repo_copy, cdir, screen, original_source, new_source, fixtures,
                  nexus_meta, orig_png, orig_nodes):
     """Render one proposed source in repo_copy and run the guards.
 
-    Returns (new_failures, (missing, shrink, layout), pixel_diff). `new_failures`
-    includes held-out states; callers decide who sees what.
+    Returns (new_failures, (missing, shrink, layout), pixel_diff, nodes).
+    `new_failures` includes held-out states; callers decide who sees what.
     """
     cdir.mkdir(parents=True, exist_ok=True)
     states_c, by_state_c, nodes_c = cli.render_states(repo_copy, cdir, fixtures, screen, nexus_meta)
@@ -200,19 +237,27 @@ def _guard_check(repo_copy, cdir, screen, original_source, new_source, fixtures,
     # ~3% between host states, too noisy to gate on.
     cand_png = cdir / f"{cli.safe_name(screen + '@default')}.png"
     diff = pixels.diff_fraction(orig_png, cand_png) if cand_png.exists() else 1.0
-    return new_failures, (missing, shrink, layout), round(diff, 4)
+    return new_failures, (missing, shrink, layout), round(diff, 4), nodes_c
 
 
 def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures,
                         findings, run_dir, orig_png, orig_nodes, nexus_meta, client,
-                        held=None, budget=None, log=print):
+                        held=None, budget=None, log=print, on_event=None, stop_event=None,
+                        eyes=True):
     """Agentic fixer: the model calls check_screen(edits) and iterates until a proposal
     passes every guard, or a hard budget trips (turns, tool calls, output tokens, wall
-    clock, no-progress). Every exit is a recorded rejection reason."""
+    clock, no-progress). Every exit is a recorded rejection reason.
+
+    on_event streams turn cards for the live view; stop_event ends the search early
+    when a sibling candidate already passed; eyes sends the worst failing render to
+    the model as context (never as judge: verdicts stay with the rules).
+    """
     held = held or set()
     budget = {**AGENT_BUDGET, **(budget or {})}
+    emit = on_event or (lambda *a, **k: None)
     cand = {"id": cid, "strategy": "agent", "summary": None, "diff_lines": 0,
-            "passed": False, "rejected_by": None, "edits": [], "pixel_diff": None}
+            "passed": False, "rejected_by": None, "edits": [], "pixel_diff": None,
+            "turns": []}
     work = Path(tempfile.mkdtemp(prefix=f"crumple-{cid}-"))
     repo_copy = work / "repo"
     cdir = run_dir / f"candidate-{cid}"
@@ -229,11 +274,26 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
         tokens_out = turns = calls = 0
         last_args = None
         last_kinds = same_kinds = 0
+        prev_failures = len(findings)
         last_reasons = ["no check_screen call made"]
 
         def reject(reason):
             cand["rejected_by"] = [reason]
             return cand, None
+
+        def call_model():
+            # Eyes: if a previous turn sent an image the route can't take, drop the
+            # images and retry once text-only — a vision-less model degrades, never fails.
+            try:
+                return client.tool_chat(messages, [AGENT_TOOL], step="fix:agent")
+            except nexus.NexusError:
+                if not eyes or not _has_image(messages):
+                    raise
+                for m in messages:
+                    if isinstance(m.get("content"), list):
+                        m["content"] = [p for p in m["content"] if p.get("type") != "image_url"]
+                cand["eyes_fallback"] = True
+                return client.tool_chat(messages, [AGENT_TOOL], step="fix:agent")
 
         while True:
             if turns >= budget["max_turns"]:
@@ -244,9 +304,11 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
                 return reject("budget: tokens")
             if time.monotonic() - t_start >= budget["max_wall_s"]:
                 return reject("budget: wall clock")
+            if stop_event is not None and stop_event.is_set():
+                return reject("race: another candidate already passed")
             turns += 1
             try:
-                msg, entry = client.tool_chat(messages, [AGENT_TOOL], step="fix:agent")
+                msg, entry = call_model()
             except nexus.NexusError as e:
                 return reject(f"model call failed: {e}")
             tokens_out += entry.get("tokens_out") or 0
@@ -293,9 +355,9 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
                     messages.append({"role": "tool", "tool_call_id": tc_id,
                                      "content": json.dumps({"error": "does not build: " + out.splitlines()[-1][:200]})})
                     continue
-                new_failures, parts, diff = _guard_check(repo_copy, cdir, screen, original_source,
-                                                         new_source, fixtures, nexus_meta,
-                                                         orig_png, orig_nodes)
+                new_failures, parts, diff, nodes_c = _guard_check(repo_copy, cdir, screen, original_source,
+                                                                  new_source, fixtures, nexus_meta,
+                                                                  orig_png, orig_nodes)
                 reasons = guard.verdict(new_failures, *parts)
                 if not reasons:
                     cand["summary"] = args.get("summary")
@@ -303,6 +365,8 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
                     cand["diff_lines"] = guard.diff_lines(original_source, new_source)
                     cand["pixel_diff"] = diff
                     cand["passed"] = True
+                    cand["turns"].append({"turn": turns, "passed": True,
+                                          "failures": len(new_failures), "eyes": eyes})
                     return cand, new_source
                 # The model only ever sees failures outside the held-out states.
                 visible = [f for f in new_failures if f["state"] not in held]
@@ -318,6 +382,28 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
                     return reject("budget: no_progress")
                 messages.append({"role": "tool", "tool_call_id": tc_id, "content": json.dumps(
                     {"passed": False, "failures": finding_lines(visible), "guard_violations": shown})})
+                png = cdir / f"{cli.safe_name(visible[0]['state'])}.png" if visible else None
+                # Eyes: the worst failing render as CONTEXT for the next turn — the
+                # verdict above already came from the rules; a model never judges.
+                if eyes and png is not None and png.exists():
+                    try:
+                        data = "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()
+                        messages.append({"role": "user", "content": [
+                            {"type": "text", "text": "Context only — the verdict comes from the checks. "
+                                                      "This is how your current code renders in the worst failing state:"},
+                            {"type": "image_url", "image_url": {"url": data}}]})
+                    except OSError:
+                        pass
+                before = prev_failures
+                prev_failures = len(visible)
+                sent_eyes = bool(eyes and png is not None and png.exists())
+                cand["turns"].append({
+                    "turn": turns, "summary": args.get("summary"), "passed": False,
+                    "failures_before": before, "failures": len(visible), "eyes": sent_eyes})
+                emit("agent_turn", turn=turns, summary=args.get("summary"), file=screen_rel,
+                     hunks=_hunks(original_source, new_source), failures_before=before,
+                     failures_after=len(visible), png=str(png) if sent_eyes else None,
+                     boxes=_boxes(visible, nodes_c), eyes=sent_eyes)
     finally:
         try:
             engine.down(repo_copy)
@@ -373,9 +459,9 @@ def evaluate_candidate(cid, strategy, root, screen, screen_rel, original_source,
         except engine.EngineError as e:
             cand["rejected_by"] = [f"does not build: {str(e).splitlines()[-1][:200]}"]
             return cand, None
-        new_failures, parts, diff = _guard_check(repo_copy, run_dir / f"candidate-{cid}", screen,
-                                                 original_source, new_source, fixtures, nexus_meta,
-                                                 orig_png, orig_nodes)
+        new_failures, parts, diff, _nodes = _guard_check(repo_copy, run_dir / f"candidate-{cid}", screen,
+                                                         original_source, new_source, fixtures, nexus_meta,
+                                                         orig_png, orig_nodes)
         cand["pixel_diff"] = diff
         reasons = guard.verdict(new_failures, *parts)
         cand["passed"] = not reasons
@@ -391,22 +477,24 @@ def evaluate_candidate(cid, strategy, root, screen, screen_rel, original_source,
 
 def run_fix(root, screen, screen_rel, original_source, fixtures, findings, run_dir,
             orig_png, orig_nodes, nexus_meta, client, max_rounds=2, log=print, strategies=None,
-            held=None):
+            held=None, on_event=None):
     """Race the strategies (and the agent); if none passes, retry once with the
-    rejection reasons.
+    rejection reasons. A passing candidate stops a still-running agent early.
 
     Returns (candidates, winner_or_None, winner_source_or_None).
     """
     strategies = strategies or STRATEGIES
+    emit = on_event or (lambda *a, **k: None)
     candidates, winner, winner_source = [], None, None
     previous = None
 
-    def timed(cid, strategy):
+    def timed(cid, strategy, stop):
         t0 = time.monotonic()
         if strategy == "agent":
             cand, source = run_agent_candidate(cid, root, screen, screen_rel,
                                                original_source, fixtures, findings, run_dir,
-                                               orig_png, orig_nodes, nexus_meta, client, held)
+                                               orig_png, orig_nodes, nexus_meta, client, held,
+                                               on_event=emit, stop_event=stop)
         else:
             cand, source = evaluate_candidate(cid, strategy, root, screen, screen_rel,
                                               original_source, fixtures, findings, run_dir,
@@ -416,16 +504,24 @@ def run_fix(root, screen, screen_rel, original_source, fixtures, findings, run_d
 
     for round_no in range(1, max_rounds + 1):
         log(f"  round {round_no}: racing {', '.join(strategies)}")
+        emit("round", round=round_no, strategies=list(strategies))
+        stop = threading.Event()
         results = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=len(strategies)) as pool:
-            futs = [pool.submit(timed, f"c{round_no}{i + 1}", strategy)
+            futs = [pool.submit(timed, f"c{round_no}{i + 1}", strategy, stop)
                     for i, strategy in enumerate(strategies)]
-            for f in futs:
+            for f in concurrent.futures.as_completed(futs):
                 cand, source = f.result()
+                if cand["passed"]:
+                    stop.set()  # a sibling already passed: the agent can stop burning turns
                 results.append((cand, source))
         for cand, source in results:
             public = {k: v for k, v in cand.items() if not k.startswith("_")}
             candidates.append(public)
+            cdir = run_dir / f"candidate-{cand['id']}"
+            after = cdir / f"{cli.safe_name(screen + '@default')}.png"
+            emit("candidate", cand=public, pngs={"before": str(orig_png),
+                                                 "after": str(after) if after.exists() else None})
             log(f"    {cand['id']} {cand['strategy']:<7} {'PASS' if cand['passed'] else 'reject'}"
                 + (f"  ({'; '.join(cand['rejected_by'])})" if cand["rejected_by"] else f"  ({cand['diff_lines']} diff lines)")
                 + f"  {cand['elapsed_s']}s")

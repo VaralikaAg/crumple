@@ -67,6 +67,19 @@ No personal names, emails or local paths belong in this repo (see Rules complian
       `deepseek-v4p1-flash-1214-ultrafast`, 89-line fix (a custom wrapping-row `Layout`)
       accepted on all 70 states incl. 16 held-out; all three one-shot strategies rejected.
       Budgets raised to 8 turns / 16 tool calls / 300 s after it passed on turn 6 of 6
+- [x] Live view (`crumple/live.py`): `fix --live` rewrites `live.html` per event —
+      screenshot cards with red boxes on failing elements, code cards with only the
+      changed hunks, agent turns (failures before → after, eyes), candidate verdicts;
+      meta-refresh, self-contained, no server; final frame stays on disk
+- [x] Agent eyes: worst failing render sent as context after each failed check;
+      text-only fallback if the route rejects images (`eyes_fallback`). **Real run
+      `20261218-204418`: images accepted on both turns (62 → 10 → 3 failures)**
+- [x] Early stop: a passing sibling stops the agent between turns
+      (`race: another candidate already passed`); `--strategies` subset flag (validated
+      at parse time). **Real run `20261218-204418`: agent stopped at 128 s, 4.3k/3.9k
+      tokens vs 16.9k/18.1k for a full run; `scroll` won (38 lines, 79.5 s)**
+- [x] 96 unit tests pass (live view, eyes fallback, early stop, transcript, hunks, boxes,
+      strategies validation)
 - [x] HTML report (`report.py`) built only from the run record + PNGs, self-contained
 - [x] Short Claude Code skill (`skill/SKILL.md`)
 - [x] Writes a patch; edits the user's file only with `--apply`
