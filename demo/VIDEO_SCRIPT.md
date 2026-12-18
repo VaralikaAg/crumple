@@ -1,42 +1,55 @@
-# Demo video — shot list (about 90 seconds, one human voice)
+# Demo video — shot list (about 2:30, one human voice)
 
-Required line, say it once: **"My favorite feature about Fireworks Nexus is…"**
+Rules: a human speaker must explain the project (AI voiceover = ineligible; any
+language is fine). Show the project running on screen with a real input and a specific
+Nexus use. Say this line once: **"My favorite feature about Fireworks Nexus is…"**
 
-1. **The bug (15 s).** Open `report.html` from a Checkout fix run. Point at the before
-   screenshot: the German order button reads `Jetzt…` at accessibility text size.
-   "It looks fine in the Simulator. It breaks for a real user."
+## Before you hit record
 
-2. **Detect (15 s).** Terminal: `crumple check Checkout`. Show the findings list and that
-   the fixed grid found German and large-text breakage with no model involved.
+- Open two browser tabs:
+  1. `https://varalikaag.github.io/crumple/runs/20261218-204418-live.html` — the
+     recorded live view (screenshot cards, red boxes, code hunks, agent turns).
+  2. `https://varalikaag.github.io/crumple/runs/20261218-191014.html` — the run where
+     the agent won (all three one-shots rejected).
+- One terminal in `Crumple/demo/CheckoutDemo`, with the env loaded
+  (`set -a && source ../../.env && set +a`, `PYTHONPATH=../..`).
+- Optional third window: `../Evidence/simulator/` screenshots (headless vs device).
 
-3. **Nexus breaks it harder (20 s).** Show the Nexus states in the report: the model read
-   `CheckoutView.swift`, invented long-name and long-CTA states, and one that did not
-   compile was dropped. Say that a third of the breaking states are held out and never
-   shown to the fixer. Say the required line here: "My favorite feature about Fireworks
-   Nexus is that one `model="auto"` call turns a screen's source into the hostile inputs a
-   real user will hit — and the ledger shows exactly which model served each call."
+## Shots
 
-4. **The race (25 s).** Show the race table in the report: three strategies ran at the
-   same time; `reflow` cheated with `minimumScaleFactor` and was rejected; `wrap` still
-   failed; `scroll` passed every state including the held-out ones. Show the patch diff
-   and the after screenshot (toggle "show after").
+1. **0:00–0:20 — The wound.** Show the before screenshot (live view turn card or
+   report). The German order button reads `Jetzt…` at large text.
+   Say: "This screen passed review. In Germany, this button can put the order at risk —
+   the label is cut off. One in three users runs larger text; nobody checks all the
+   states by hand."
+2. **0:20–0:40 — The loop.** Terminal: `python3 -m crumple.cli fix Checkout --live`
+   (show it starting; the check phase renders 70 states, then the race).
+   Say: "Crumple finds the states that break a screen, races fixes, and accepts one
+   only when the re-rendered screen proves it — no Simulator, no model judging."
+3. **0:40–1:15 — Watch it work.** Cut to the live tab refreshing:
+   - the red-boxed failure card on the real render (want vs saw),
+   - the code card: only the changed hunks, live,
+   - agent turns: 62 → 10 → 3 failures, "👁 image sent".
+   Say the required line here: **"My favorite feature about Fireworks Nexus is that one
+   `model="auto"` call turns a screen's source into the hostile states a real user will
+   hit — and the agent can see its own renders while the rules stay the judge."**
+4. **1:15–1:50 — Proof, not vibes.** Back to the terminal / report: `scroll` passed on
+   all 70 states including 18 held out; the agent stopped itself the moment a sibling
+   passed (`race: another candidate already passed` — a quarter of the tokens). Then
+   open the 191014 report: all three one-shots rejected, the agent's 89-line wrapping
+   `Layout` accepted, proven on 16 held-out states.
+   Say: "When every one-shot prompt failed the guard, the agent that could see its own
+   renders found a fix none of them had thought of."
+5. **1:50–2:10 — Why it's real.** Show the one-shot baseline rejected (layout moved
+   282 pt) and Apple's `sample-food-truck` report (88 failures in code we didn't
+   write). Show the ledger: which model served every call.
+6. **2:10–2:30 — You on camera.** Headless vs Simulator comparison: same truncation.
+   Say: "AI proposes; rendering decides. The fix changes your file only with `--apply`."
+   Close on the repo + docs URL.
 
-5. **The numbers (15 s).** Run `python3 tools/bench.py` and point at the columns:
-   Crumple — 4 Nexus calls, token totals, 68 s race, 70 states verified including 18
-   held-out, rejected candidates by reason; the one-shot "make it robust" baseline —
-   1 call, its token count, and whether it passed the same guards; the manual Xcode
-   loop — 12–22 s per state by hand (cold boot 11 s, build 9 s, relaunch + screenshot
-   12 s) for every state someone thinks to try.
+## Editing notes
 
-6. **The proof (15 s).** Say: no model judged the screen — OCR and the accessibility tree
-   did, and the fix was accepted only after re-rendering every state. Your file changes
-   only with `--apply`.
-
-7. **Real device check (20 s).** Open the app in an iOS Simulator, switch to the German
-   state and set text size to the largest accessibility size
-   (`xcrun simctl ui booted content_size accessibility-extra-extra-extra-large`).
-   Show the same truncated CTA Crumple flagged. Say: "the headless render and the real
-   device agree — what the agent saw is what a user sees." Comparison shots:
-   `../Evidence/simulator/`.
-
-Keep the screen recording on the report and the terminal; no slides needed.
+- The full `fix` run takes 2–5 minutes; record the whole thing, cut to the moments
+  above. Keep the live tab visible during the agent turns — that is the money shot.
+- Do not read a script on camera word-for-word; these are prompts, not a teleprompter.
+- Label any pre-recorded page on screen as a recorded run.
