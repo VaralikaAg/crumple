@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Crumple — recorded runs</title>
+<style>
+  body { font: 16px/1.5 -apple-system, Helvetica, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.5rem; } p.note { color: #555; }
+  ul { list-style: none; padding: 0; } li { margin: .8rem 0; }
+  .tag { display: inline-block; min-width: 7.5rem; padding: .1rem .5rem; border-radius: .4rem; font-size: .85rem; color: #fff; margin-right: .5rem; }
+  .pass { background: #1a7f37; } .fail { background: #b35900; } .check { background: #0969da; } .sample { background: #6e40c9; }
+  a { color: #0969da; }
+</style>
+</head>
+<body>
+<h1>Crumple — recorded runs</h1>
+<p class="note">Every page below is a recorded run against the real Fireworks Nexus API
+(<code>model="auto"</code>): states, findings, racing candidates, guard verdicts and the
+per-call model ledger. Runs against a local mock model are not published. Failed runs are
+published as-is — a fix is only ever accepted when the re-rendered screen proves it, and
+"not fixed" is reported honestly.</p>
+<ul>
+  <li><span class="tag pass">fix: PASS</span><a href="runs/20261218-112704.html">20261218-112704 — crumple fix Checkout</a><br>
+    4 Nexus calls, <code>scroll</code> strategy, 37-line fix accepted — proven on all 70
+    rendered states, 18 of them held out from the fixer.</li>
+  <li><span class="tag fail">baseline</span><a href="runs/20261218-122259.html">20261218-122259 — one-shot baseline</a><br>
+    One "make this robust" call, no rendering loop: still failing, default layout moved
+    282&nbsp;pt — rejected by the guard.</li>
+  <li><span class="tag check">check</span><a href="runs/20261218-110235.html">20261218-110235 — crumple check Checkout</a><br>
+    70 states (8/8 model-written states compiled), 125 findings, 6–7 failure kinds the fixed grid missed.</li>
+  <li><span class="tag fail">fix: FAIL</span><a href="runs/20261218-110427.html">20261218-110427</a>,
+    <a href="runs/20261218-110848.html">…110848</a>,
+    <a href="runs/20261218-111438.html">…111438</a>,
+    <a href="runs/20261218-112224.html">…112224</a><br>
+    No candidate passed the guards (token-cap replies, still-failing states, tap targets) —
+    recorded as-is.</li>
+  <li><span class="tag sample">open source</span><a href="foodtruck.html">Apple sample-food-truck — crumple check</a><br>
+    Code we did not write: 88 state-caused off-screen failures at large text across 7 states.</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "appTarget": "CheckoutDemo",
+  "device": "iphone",
+  "kitDir": "CheckoutDemo/Simless",
+  "project": "CheckoutDemo.xcodeproj",
+  "scheme": "CheckoutDemo",
+  "sourceDirs": ["CheckoutDemo"],
+  "testTarget": "",
+  "idiom": "phone"
+}
