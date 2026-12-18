@@ -62,7 +62,11 @@ No personal names, emails or local paths belong in this repo (see Rules complian
       calls (12), output tokens (60k), wall clock (240 s) or no-progress; held-out
       failures never reach the model. 9 unit tests in `tests/test_guard.py`
       (`TestAgentLoop`) + `test_tool_chat_returns_tool_calls_and_ledgers_the_call`;
-      all 87 tests pass. Real Nexus run of the agent pending
+      all 87 tests pass. **Real Nexus run of the agent (2026-12-18, run `20261218-191014`):
+      the agent won the race** — 6 turns / 10 calls total, served
+      `deepseek-v4p1-flash-1214-ultrafast`, 89-line fix (a custom wrapping-row `Layout`)
+      accepted on all 70 states incl. 16 held-out; all three one-shot strategies rejected.
+      Budgets raised to 8 turns / 16 tool calls / 300 s after it passed on turn 6 of 6
 - [x] HTML report (`report.py`) built only from the run record + PNGs, self-contained
 - [x] Short Claude Code skill (`skill/SKILL.md`)
 - [x] Writes a patch; edits the user's file only with `--apply`

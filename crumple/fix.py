@@ -16,8 +16,9 @@ from . import cli, engine, guard, nexus, pixels
 STRATEGIES = ["reflow", "wrap", "scroll", "agent"]
 
 # Hard budgets for the agent candidate. First one hit ends the loop with a recorded
-# reason; the model never controls how long it runs.
-AGENT_BUDGET = {"max_turns": 6, "max_tool_calls": 12, "max_tokens_out": 60000, "max_wall_s": 240}
+# reason; the model never controls how long it runs. Real run 20261218-191014 passed on
+# turn 6 of 6, so turns were raised to 8 for margin.
+AGENT_BUDGET = {"max_turns": 8, "max_tool_calls": 16, "max_tokens_out": 60000, "max_wall_s": 300}
 
 AGENT_TOOL = {
     "type": "function",

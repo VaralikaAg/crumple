@@ -67,8 +67,14 @@ A finding counts as caused by a state only if the default state passes the same 
 
 ## Evidence so far
 
-Recorded runs from the real Nexus API (passing fix, rejected baseline, honest failures,
+Recorded runs from the real Nexus API (passing fixes, rejected baseline, honest failures,
 open-source app): [`docs/`](docs/), published on GitHub Pages.
+
+- **Agent candidate, real run** (`20261218-191014`, `crumple fix Checkout`): the
+  tool-using agent iterated 6 `check_screen` turns against its own renders and won the
+  race — all three one-shot strategies were guard-rejected, the agent's 89-line fix (a
+  custom wrapping-row `Layout` no fixed strategy suggested) passed every guard on all 70
+  states, 16 held out from it. 10 Nexus calls, ~5.8 min, ~17k/18k tokens.
 
 - **Real Nexus fix run** (`20261218-112704`, `crumple fix Checkout` — one command):
   4 Nexus calls (1 states + 3 racing strategies; served `deepseek-v4p1-flash-1214-ultrafast`

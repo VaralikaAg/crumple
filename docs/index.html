@@ -20,6 +20,12 @@ per-call model ledger. Runs against a local mock model are not published. Failed
 published as-is — a fix is only ever accepted when the re-rendered screen proves it, and
 "not fixed" is reported honestly.</p>
 <ul>
+  <li><span class="tag pass">agent: PASS</span><a href="runs/20261218-191014.html">20261218-191014 — crumple fix Checkout (agent wins the race)</a><br>
+    The tool-using agent candidate iterated 6 turns of <code>check_screen</code> edits
+    against its own renders and found a fix no fixed strategy had: a custom wrapping-row
+    <code>Layout</code>. All three one-shot strategies were rejected by the guard; the
+    agent's 89-line fix passed every guard on all 70 states, 16 of them held out from it.
+    10 Nexus calls in total, ~5.8 min.</li>
   <li><span class="tag pass">fix: PASS</span><a href="runs/20261218-112704.html">20261218-112704 — crumple fix Checkout</a><br>
     4 Nexus calls, <code>scroll</code> strategy, 37-line fix accepted — proven on all 70
     rendered states, 18 of them held out from the fixer.</li>
