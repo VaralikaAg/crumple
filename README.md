@@ -65,6 +65,19 @@ judges whether a screen is correct: AI proposes, rendering decides.
 
 A finding counts as caused by a state only if the default state passes the same rule.
 
+## The problem is real (other people's words)
+
+- "[The agent] edits the Swift. The app builds. Then you open the screen and discover
+  the layout is clipped… or the long name case was never considered."
+  ([Give Your Coding Agent Eyes](https://www.theswift.dev/posts/give-your-coding-agent-eyes-screenshot-driven-swiftui-iteration/))
+- One developer [found the same Dynamic Type bug eleven times](https://wpnews.pro/news/i-set-the-font-to-the-largest-size-and-found-the-same-bug-eleven-times),
+  one manual screenshot at a time, while the tests stayed green.
+- The [TED app's layout broke at German launch](https://crowdin.com/blog/best-practices-for-ui-localization) on *"Herunterladen und Offline ansehen."*
+- A SwiftUI [`Text` truncation bug that appears only in German, only on device](https://developer.apple.com/forums/thread/823675) — not in the Simulator.
+- Projects that [cap Dynamic Type](https://github.com/Gua-ra/gua-ios/issues/110) because layouts break above a size — hiding the bug from the users who need large text most. Crumple's guard rejects that "fix."
+- [Truncated/overlapping text at larger sizes is a known Guideline 4.0 rejection](https://asoitis.com/app-review/guideline-4-0-design).
+- Apple demoed an agent loop that finds truncation at [WWDC26](https://developer.apple.com/videos/play/wwdc2026/213/) — inside Xcode, find-only. Crumple runs headless in CI, invents the breaking states, fixes, and proves the fix.
+
 ## Evidence so far
 
 Recorded runs from the real Nexus API (passing fixes, rejected baseline, honest failures,
