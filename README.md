@@ -84,7 +84,8 @@ A finding counts as caused by a state only if the default state passes the same 
 ## Evidence so far
 
 Recorded runs from the real Nexus API (passing fixes, rejected baseline, honest failures,
-open-source app): [`docs/`](docs/), published on GitHub Pages.
+open-source app): [`docs/`](docs/), published on GitHub Pages. All measured numbers,
+including what is *not* proven, are in [`PERFORMANCE.md`](PERFORMANCE.md).
 
 - **Live view + eyes + early stop, real run** (`20261218-204418`, `crumple fix Checkout --live`):
   the agent's two turns received the worst failing render as context (images accepted
