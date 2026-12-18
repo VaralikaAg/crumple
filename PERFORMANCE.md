@@ -17,15 +17,18 @@ Run `python3 tools/bench.py` to regenerate the main table from the records.
 | 20261218-122259 | baseline:oneshot | 83.8 | – | 87 | 8 | 2 | 974 / 7,603 | **rejected** (still failing) — the baseline |
 | 20261218-191014 | fix | 279.6 | 350.7 | 92 | 6 | 10 | 20,503 / 45,263 | **PASS** — **agent**, 89 lines, 16 held out; all 3 one-shots rejected |
 | 20261218-204418 | fix `--live` | 128.4 | 197.2 | 90 | 8 | 6 | 8,115 / 24,591 | **PASS** — scroll 38 lines; agent saw images (62→10→3 failures) then **early-stopped** |
+| 20261218-231124 | fix `--live` | 124.1 | 191.0 | 91 | 10 | 6 | 8,860 / 38,087 | **PASS** — scroll 49 lines, 63 states; agent eyes on both turns (61→4→6) then **early-stopped** |
 
 Reading the table honestly:
 
-- **3 of 7 real fix runs produced a proven patch** (112704, 191014, 204418). The four
-  failures (110427–112224) are the development runs whose bugs are in the bug ledger
-  (`TODO.md`); each one's fix is in the code and covered by a regression test.
+- **4 of 8 real fix runs produced a proven patch** (112704, 191014, 204418, 231124).
+  The four failures (110427–112224) are the development runs whose bugs are in the bug
+  ledger (`TODO.md`); each one's fix is in the code and covered by a regression test.
 - **The agent beat the one-shots when it mattered** (191014: all three rejected, agent
-  passed) **and yielded when it didn't** (204418: stopped at 128 s once scroll passed —
-  4,283/3,911 tokens vs 16,869/18,082 for a full agent run).
+  passed) **and yielded when it didn't** (204418 stopped at 128 s, 231124 at 124 s once
+  scroll passed — 4.3k/3.9k and 4.5k/5.3k tokens vs 16.9k/18.1k for a full agent run).
+  In 231124 the agent's second proposal regressed (4 → 6 failures) before it stood down;
+  the guard would have caught that had it been submitted.
 - **Every pass was proven on held-out states** the fixer never saw: 16–19 per run.
 - **Nexus states added value every time**: 6–10 failure kinds the fixed grid missed.
 - **The one-shot baseline was rejected**: "make it robust" without evidence moved the
@@ -60,13 +63,15 @@ Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
 
 - 3 parallel candidates: **42.2 s wall** vs **115.0 s** summed one-at-a-time — **2.7×**.
 
-## 6. Agent loop behaviour (real API, 191014 + 204418)
+## 6. Agent loop behaviour (real API, 191014 + 204418 + 231124)
 
 - Budgets never tripped on a real run; the only exits were a pass or the early stop.
 - 191014: 6 turns to pass (of 6 allowed → budgets raised to 8 turns / 16 tool calls /
   300 s for margin).
 - 204418: images accepted by the route on both turns (no text-only fallback);
   failures 62 → 10 → 3 across two turns before yielding to scroll.
+- 231124: eyes on both turns (61 → 4, then a regression to 6); stood down at 124 s when
+  scroll passed at 72.7 s.
 - Unit tests: **96 pass** (`python3 -m unittest discover -s tests`), covering the
   rules, guard (incl. a fix that deletes the label and one that shrinks text), the
   agent loop (budgets, no-progress, held-out hiding, eyes fallback, early stop),

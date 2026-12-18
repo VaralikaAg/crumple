@@ -80,12 +80,23 @@ honestly.</p>
 
 <div class="run">
   <span class="meta">2026-12-18<br>fix, live view</span>
+  <div><span class="title">Checkout <span class="id">20261218-231124</span></span>
+    <span class="chip pass">fixed</span>
+    <p>63 states, 10 failure kinds the grid missed. The agent saw its renders on both
+    turns (61 → 4, then a regression to 6) and stood down the moment <code>scroll</code>
+    passed at 72.7 s — <em>race: another candidate already passed</em>. Winner:
+    <code>scroll</code>, 49 lines.</p>
+    <span class="links"><a href="runs/20261218-231124.html">report</a><a href="runs/20261218-231124-live.html">live view</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>fix, live view</span>
   <div><span class="title">Checkout <span class="id">20261218-204418</span></span>
     <span class="chip pass">fixed</span>
     <p>The agent saw its own renders (failures 62 → 10 → 3) and stood down the moment
     <code>scroll</code> passed — <em>race: another candidate already passed</em>. Winner:
     <code>scroll</code>, 38 lines, 79.5 s.</p>
-    <span class="links"><a href="runs/20261218-204418.html">report</a><a href="runs/20261218-204418-live.html">live view</a></span></div>
+    <span class="links"><a href="runs/20261218-204418.html">report</a></span></div>
 </div>
 
 <div class="run">
