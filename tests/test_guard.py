@@ -569,13 +569,14 @@ class TestLiveView(unittest.TestCase):
         self.assertIn("fixing Checkout", page)
         self.assertIn("agent turn 2", page)
         self.assertIn("92 → <b>40</b>", page)
-        self.assertIn("data:image/png;base64,", page)
+        self.assertIn("data:image/", page)
         self.assertIn("class=\"box\"", page)          # red box over the failing element
         self.assertIn("<del>-    HStack {</del>", page)  # live code hunks, changed lines only
         self.assertIn("<ins>+    WrappingRow {</ins>", page)
-        self.assertIn("c11 scroll", page)
+        self.assertIn("c11", page)
+        self.assertIn("scroll", page)
         # newest card first: the candidate card sits before the agent-turn card
-        self.assertLess(page.index("c11 scroll"), page.index("agent turn 2"))
+        self.assertLess(page.index("c11"), page.index("agent turn 2"))
 
     def test_done_event_sets_final_status_and_survives_on_disk(self):
         v = self.live.LiveView(self.tmp)

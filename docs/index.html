@@ -2,53 +2,148 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Crumple — recorded runs</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>crumple — recorded runs</title>
 <style>
-  body { font: 16px/1.5 -apple-system, Helvetica, sans-serif; margin: 2rem auto; max-width: 46rem; padding: 0 1rem; color: #1a1a1a; }
-  h1 { font-size: 1.5rem; } p.note { color: #555; }
-  ul { list-style: none; padding: 0; } li { margin: .8rem 0; }
-  .tag { display: inline-block; min-width: 7.5rem; padding: .1rem .5rem; border-radius: .4rem; font-size: .85rem; color: #fff; margin-right: .5rem; }
-  .pass { background: #1a7f37; } .fail { background: #b35900; } .check { background: #0969da; } .sample { background: #6e40c9; }
-  a { color: #0969da; }
+:root {
+  --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
+  --hair: #ccd3d4; --wash: #e9ece8;
+  --fail: #b9342c; --pass: #1b6a45; --blue: #1f4e79;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --data: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--body); }
+main { max-width: 56rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+a { color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.topbar { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; padding: 1.1rem 0 .7rem; border-bottom: 1px solid var(--hair); }
+.wordmark { font-weight: 700; letter-spacing: .01em; }
+.topbar a { font-size: .88rem; }
+header.hero { padding: 2.6rem 0 1.6rem; }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(2.1rem, 5vw, 3.2rem);
+  line-height: 1.06; margin: 0 0 .8rem; letter-spacing: -.01em; max-width: 20ch; }
+.lede { font-size: 1.06rem; max-width: 44rem; margin: 0 0 1.4rem; }
+.lede strong { font-weight: 700; }
+.steps { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; padding: 0; margin: 0; list-style: none; }
+.steps li { display: flex; gap: .5rem; align-items: baseline; font-size: .9rem; }
+.steps .n { font-family: var(--data); font-size: .78rem; color: var(--muted); }
+h2 { font-size: .95rem; font-weight: 700; margin: 2.6rem 0 .8rem; padding-top: .7rem;
+  border-top: 1px solid var(--hair); }
+h2 .count { font-family: var(--data); font-weight: 400; color: var(--muted); margin-left: .45rem; }
+.chip { display: inline-block; padding: .08rem .5rem; border-radius: 3px; font-size: .8rem;
+  font-weight: 700; color: #fff; white-space: nowrap; }
+.chip.pass { background: var(--pass); }
+.chip.fail { background: var(--fail); }
+.chip.check { background: var(--blue); }
+.run { display: grid; grid-template-columns: 7.4rem 1fr; gap: .3rem 1rem; padding: .85rem 0;
+  border-bottom: 1px solid var(--wash); }
+.run .meta { font-family: var(--data); font-size: .78rem; color: var(--muted); padding-top: .15rem; }
+.run .title { font-weight: 600; }
+.run .title .id { font-family: var(--data); font-weight: 400; font-size: .8rem; color: var(--muted); margin-left: .4rem; }
+.run p { margin: .2rem 0 .3rem; color: var(--muted); font-size: .9rem; max-width: 46rem; }
+.run .links { font-size: .88rem; }
+.run .links a + a { margin-left: .9rem; }
+@media (max-width: 34rem) { .run { grid-template-columns: 1fr; } .run .meta { padding-top: 0; } }
+footer { margin-top: 3rem; color: var(--muted); font-size: .84rem; border-top: 1px solid var(--hair);
+  padding-top: 1rem; max-width: 46rem; }
 </style>
 </head>
-<body>
-<h1>Crumple — recorded runs</h1>
-<p class="note">Every page below is a recorded run against the real Fireworks Nexus API
-(<code>model="auto"</code>): states, findings, racing candidates, guard verdicts and the
-per-call model ledger. Runs against a local mock model are not published. Failed runs are
-published as-is — a fix is only ever accepted when the re-rendered screen proves it, and
-"not fixed" is reported honestly.</p>
-<ul>
-  <li><span class="tag pass">fix: PASS</span><a href="runs/20261218-204418.html">20261218-204418 — crumple fix Checkout --live (eyes + early stop)</a><br>
-    The agent saw its own renders (images accepted, no fallback: failures 62 → 10 → 3
-    over two turns) and stopped itself the moment <code>scroll</code> passed —
-    <em>race: another candidate already passed</em> — spending a third of its previous
-    token budget. Winner: <code>scroll</code>, 38 lines, 79.5 s. The run as the user saw
-    it: <a href="runs/20261218-204418-live.html">live.html</a> (screenshot cards with
-    red boxes, live code hunks, agent turns).</li>
-  <li><span class="tag pass">agent: PASS</span><a href="runs/20261218-191014.html">20261218-191014 — crumple fix Checkout (agent wins the race)</a><br>
-    The tool-using agent candidate iterated 6 turns of <code>check_screen</code> edits
-    against its own renders and found a fix no fixed strategy had: a custom wrapping-row
-    <code>Layout</code>. All three one-shot strategies were rejected by the guard; the
-    agent's 89-line fix passed every guard on all 70 states, 16 of them held out from it.
-    10 Nexus calls in total, ~5.8 min.</li>
-  <li><span class="tag pass">fix: PASS</span><a href="runs/20261218-112704.html">20261218-112704 — crumple fix Checkout</a><br>
-    4 Nexus calls, <code>scroll</code> strategy, 37-line fix accepted — proven on all 70
-    rendered states, 18 of them held out from the fixer.</li>
-  <li><span class="tag fail">baseline</span><a href="runs/20261218-122259.html">20261218-122259 — one-shot baseline</a><br>
-    One "make this robust" call, no rendering loop: still failing, default layout moved
-    282&nbsp;pt — rejected by the guard.</li>
-  <li><span class="tag check">check</span><a href="runs/20261218-110235.html">20261218-110235 — crumple check Checkout</a><br>
-    70 states (8/8 model-written states compiled), 125 findings, 6–7 failure kinds the fixed grid missed.</li>
-  <li><span class="tag fail">fix: FAIL</span><a href="runs/20261218-110427.html">20261218-110427</a>,
-    <a href="runs/20261218-110848.html">…110848</a>,
-    <a href="runs/20261218-111438.html">…111438</a>,
-    <a href="runs/20261218-112224.html">…112224</a><br>
-    No candidate passed the guards (token-cap replies, still-failing states, tap targets) —
-    recorded as-is.</li>
-  <li><span class="tag sample">open source</span><a href="foodtruck.html">Apple sample-food-truck — crumple check</a><br>
-    Code we did not write: 88 state-caused off-screen failures at large text across 7 states.</li>
-</ul>
-</body>
+<body><main>
+<div class="topbar">
+  <span class="wordmark">crumple</span>
+  <a href="https://github.com/VaralikaAg/crumple">source on GitHub</a>
+</div>
+
+<header class="hero">
+  <h1>Crash tests for SwiftUI screens.</h1>
+  <p class="lede">Crumple finds the real-world inputs that break a screen, has Fireworks
+  Nexus race to fix it, and accepts a fix only when the re-rendered screen proves it.
+  <strong>AI proposes, rendering decides.</strong></p>
+  <ol class="steps">
+    <li><span class="n">1</span> break: 70 states, some invented by Nexus</li>
+    <li><span class="n">2</span> check: fixed rules, no model judges</li>
+    <li><span class="n">3</span> race: three strategies and a tool-using agent</li>
+    <li><span class="n">4</span> prove: held-out states and guards</li>
+  </ol>
+</header>
+
+<h2>Recorded runs<span class="count">real Fireworks Nexus API</span></h2>
+<p class="lede" style="font-size:.92rem;color:var(--muted)">Every page is a recorded run:
+states, findings, racing candidates, guard verdicts and the per-call model ledger. Runs
+against a local mock model are not published. Failed runs are published as-is — a fix is
+only ever accepted when the re-rendered screen proves it, and "not fixed" is reported
+honestly.</p>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>fix, live view</span>
+  <div><span class="title">Checkout <span class="id">20261218-204418</span></span>
+    <span class="chip pass">fixed</span>
+    <p>The agent saw its own renders (failures 62 → 10 → 3) and stood down the moment
+    <code>scroll</code> passed — <em>race: another candidate already passed</em>. Winner:
+    <code>scroll</code>, 38 lines, 79.5 s.</p>
+    <span class="links"><a href="runs/20261218-204418.html">report</a><a href="runs/20261218-204418-live.html">live view</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>fix</span>
+  <div><span class="title">Checkout <span class="id">20261218-191014</span></span>
+    <span class="chip pass">fixed</span>
+    <p>All three one-shot strategies were rejected by the guard; the agent iterated six
+    <code>check_screen</code> turns and its 89-line wrapping-row <code>Layout</code> passed
+    every guard on all 70 states, 16 held out from it.</p>
+    <span class="links"><a href="runs/20261218-191014.html">report</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>baseline</span>
+  <div><span class="title">Checkout <span class="id">20261218-122259</span></span>
+    <span class="chip fail">rejected</span>
+    <p>One-shot "make this robust" ask, no rendering loop: still failing, default layout
+    moved 282 pt. Rejected by the guard.</p>
+    <span class="links"><a href="runs/20261218-122259.html">report</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>fix</span>
+  <div><span class="title">Checkout <span class="id">20261218-112704</span></span>
+    <span class="chip pass">fixed</span>
+    <p>4 Nexus calls, <code>scroll</code> strategy, 37-line fix accepted — proven on all
+    70 rendered states, 18 of them held out from the fixer.</p>
+    <span class="links"><a href="runs/20261218-112704.html">report</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>check</span>
+  <div><span class="title">Checkout <span class="id">20261218-110235</span></span>
+    <span class="chip check">check</span>
+    <p>70 states (8/8 model-written states compiled), 125 findings, 6 failure kinds the
+    fixed grid missed.</p>
+    <span class="links"><a href="runs/20261218-110235.html">report</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>fix</span>
+  <div><span class="title">Checkout <span class="id">20261218-110427 · 110848 · 111438 · 112224</span></span>
+    <span class="chip fail">not fixed</span>
+    <p>Four development runs where no candidate passed the guards (token-cap replies,
+    still-failing states, tap targets) — recorded as-is.</p>
+    <span class="links"><a href="runs/20261218-110427.html">110427</a><a href="runs/20261218-110848.html">110848</a><a href="runs/20261218-111438.html">111438</a><a href="runs/20261218-112224.html">112224</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-18<br>check, grid</span>
+  <div><span class="title">Apple sample-food-truck <span class="id">open-source app</span></span>
+    <span class="chip check">check</span>
+    <p>Code we did not write: 88 state-caused off-screen failures at large text across
+    7 states, plus 23 pre-existing.</p>
+    <span class="links"><a href="foodtruck.html">report</a></span></div>
+</div>
+
+<footer>Rendered headlessly with simless (Apache-2.0, Abacus.AI); rules checked
+deterministically, OCR by Apple Vision. No model judged any screen.</footer>
+</main></body>
 </html>
