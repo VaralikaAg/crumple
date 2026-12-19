@@ -122,23 +122,6 @@ h2 { font-family: var(--display); font-weight: 600;
 .start p { max-width: 36rem; color: #46525e; }
 .start pre { max-width: 40rem; }
 
-.runs { padding: 2.6rem 0 1rem; border-top: 1px solid var(--hair); }
-.run { display: grid; grid-template-columns: 7.4rem 1fr; gap: .3rem 1rem;
-  padding: .9rem 0; border-bottom: 1px solid var(--wash); }
-.run .meta { font: .78rem/1.5 var(--data); color: var(--muted); padding-top: .18rem; }
-.run .title { font-weight: 600; font-size: .98rem; }
-.run .title .id { font-family: var(--data); font-weight: 400; font-size: .8rem;
-  color: var(--muted); margin-left: .45rem; }
-.run p { margin: .25rem 0 .35rem; color: var(--muted); font-size: .9rem;
-  max-width: 46rem; }
-.run .links { font-size: .88rem; }
-.run .links a + a { margin-left: 1rem; }
-.chip { display: inline-block; padding: .08rem .5rem; border-radius: 3px;
-  font-size: .8rem; font-weight: 700; color: #fff; white-space: nowrap; }
-.chip.pass { background: var(--pass); }
-.chip.fail { background: var(--fail); }
-.chip.check { background: var(--blue); }
-
 footer { margin-top: 2.4rem; border-top: 1px solid var(--hair);
   padding: 1.2rem 0 3.2rem; color: var(--muted); font-size: .85rem;
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; }
@@ -152,8 +135,6 @@ footer .flinks a { margin-left: 1.3rem; }
   .loop { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 34rem) {
-  .run { grid-template-columns: 1fr; }
-  .run .meta { padding-top: 0; }
   .loop { grid-template-columns: 1fr; gap: 1.5rem; }
   footer { flex-direction: column; }
   footer .flinks a { margin: 0 1.3rem 0 0; }
@@ -171,7 +152,6 @@ footer .flinks a { margin-left: 1.3rem; }
   <div class="navlinks">
     <a href="docs.html">docs</a>
     <a href="#start">install</a>
-    <a href="#runs">runs</a>
     <a href="https://github.com/VaralikaAg/crumple">GitHub</a>
   </div>
 </nav>
@@ -266,114 +246,6 @@ crumple fix Checkout --live</code></pre>
   <p>Open the printed <code>live.html</code> while it runs. Add <code>--apply</code> to
   write the proven patch to your file. The one-time simless setup (macOS, Python 3) is
   two lines — <a href="docs.html#quickstart">see the docs</a>.</p>
-</section>
-
-<section class="runs" id="runs">
-  <h2>Recorded runs</h2>
-  <p class="lede" style="font-size:.95rem;margin-bottom:1.2rem">Every page is a recorded run:
-  states, findings, racing candidates, guard verdicts and the per-call model ledger. Runs
-  against a local mock model are not published. Failed runs are published as-is — a fix is
-  only ever accepted when the re-rendered screen proves it, and "not fixed" is reported
-  honestly.</p>
-
-  <div class="run">
-    <span class="meta">2026-12-19<br>recorded session</span>
-    <div><span class="title">Checkout <span class="id">20261219-134110</span></span>
-      <span class="chip pass">fixed</span>
-      <p>One command, recorded end to end as rendered screens. Round 1 rejected
-      everything — reflow and scroll hit the reply token cap, wrap still failed, and the
-      agent stopped itself on its wall-clock budget at 343 s. Round 2 the agent passed:
-      54 lines, proven on 70 states including 19 held out, while all three one-shots
-      failed again.</p>
-      <span class="links"><a href="runs/20261219-134110-session.html">watch the reel</a><a href="runs/20261219-134110.html">report</a><a href="runs/20261219-134110-live.html">live view</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-19<br>fix, live view</span>
-    <div><span class="title">Checkout <span class="id">20261219-133738</span></span>
-      <span class="chip pass">fixed</span>
-      <p>The agent won the race. It passed in 2 turns — a <code>ViewThatFits</code> row
-      with explicit wrapping labels for long German CTAs — while <code>scroll</code> also
-      passed with 52 lines. Both were proven on 70 states including 16 held out; the
-      smallest passing diff won, so the agent's 34-line patch is the one you get.</p>
-      <span class="links"><a href="runs/20261219-133738.html">report</a><a href="runs/20261219-133738-live.html">live view</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>fix, live view</span>
-    <div><span class="title">Checkout <span class="id">20261218-231124</span></span>
-      <span class="chip pass">fixed</span>
-      <p>63 states, 10 failure kinds the grid missed. The agent saw its renders on both
-      turns (61 → 4, then a regression to 6) and stood down the moment <code>scroll</code>
-      passed at 72.7 s — <em>race: another candidate already passed</em>. Winner:
-      <code>scroll</code>, 49 lines.</p>
-      <span class="links"><a href="runs/20261218-231124.html">report</a><a href="runs/20261218-231124-live.html">live view</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>fix, live view</span>
-    <div><span class="title">Checkout <span class="id">20261218-204418</span></span>
-      <span class="chip pass">fixed</span>
-      <p>The agent saw its own renders (failures 62 → 10 → 3) and stood down the moment
-      <code>scroll</code> passed — <em>race: another candidate already passed</em>. Winner:
-      <code>scroll</code>, 38 lines, 79.5 s.</p>
-      <span class="links"><a href="runs/20261218-204418.html">report</a><a href="runs/20261218-204418-live.html">live view</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>fix</span>
-    <div><span class="title">Checkout <span class="id">20261218-191014</span></span>
-      <span class="chip pass">fixed</span>
-      <p>All three one-shot strategies were rejected by the guard; the agent iterated six
-      <code>check_screen</code> turns and its 89-line wrapping-row <code>Layout</code> passed
-      every guard on all 70 states, 16 held out from it.</p>
-      <span class="links"><a href="runs/20261218-191014.html">report</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>baseline</span>
-    <div><span class="title">Checkout <span class="id">20261218-122259</span></span>
-      <span class="chip fail">rejected</span>
-      <p>One-shot "make this robust" ask, no rendering loop: still failing, default layout
-      moved 282 pt. Rejected by the guard.</p>
-      <span class="links"><a href="runs/20261218-122259.html">report</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>fix</span>
-    <div><span class="title">Checkout <span class="id">20261218-112704</span></span>
-      <span class="chip pass">fixed</span>
-      <p>4 Nexus calls, <code>scroll</code> strategy, 37-line fix accepted — proven on all
-      70 rendered states, 18 of them held out from the fixer.</p>
-      <span class="links"><a href="runs/20261218-112704.html">report</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>check</span>
-    <div><span class="title">Checkout <span class="id">20261218-110235</span></span>
-      <span class="chip check">check</span>
-      <p>70 states (8/8 model-written states compiled), 125 findings, 6 failure kinds the
-      fixed grid missed.</p>
-      <span class="links"><a href="runs/20261218-110235.html">report</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>fix</span>
-    <div><span class="title">Checkout <span class="id">20261218-110427 · 110848 · 111438 · 112224</span></span>
-      <span class="chip fail">not fixed</span>
-      <p>Four development runs where no candidate passed the guards (token-cap replies,
-      still-failing states, tap targets) — recorded as-is.</p>
-      <span class="links"><a href="runs/20261218-110427.html">110427</a><a href="runs/20261218-110848.html">110848</a><a href="runs/20261218-111438.html">111438</a><a href="runs/20261218-112224.html">112224</a></span></div>
-  </div>
-
-  <div class="run">
-    <span class="meta">2026-12-18<br>check, grid</span>
-    <div><span class="title">Apple sample-food-truck <span class="id">open-source app</span></span>
-      <span class="chip check">check</span>
-      <p>Code we did not write: 88 state-caused off-screen failures at large text across
-      7 states, plus 23 pre-existing.</p>
-      <span class="links"><a href="foodtruck.html">report</a></span></div>
-  </div>
 </section>
 
 <footer>
