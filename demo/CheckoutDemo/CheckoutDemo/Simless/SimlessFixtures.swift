@@ -8,6 +8,12 @@ func simlessFixtures(_ r: SimlessRegistry) {
         CheckoutView(name: "Maximiliane Freifrau von Hohenstein-Schwarzenberg",
                      cta: "Jetzt kostenpflichtig bestellen")
     }
+    r.add("Trip") { TripView() }
+    r.add("Trip.german") {
+        TripView(destination: "Hohenstein-Schwarzenberg", dates: "12. – 18. Mai",
+                 travelers: "2 Reisende", total: "1.248,00 €",
+                 cta: "Jetzt kostenpflichtig buchen")
+    }
     r.add("Profile") { ProfileView() }
     r.add("Profile.german") { ProfileView(city: "Freiburg im Breisgau", save: "Änderungen jetzt speichern") }
     r.add("TicketDetail") { TicketDetailView() }
@@ -35,13 +41,14 @@ func simlessFixtures(_ r: SimlessRegistry) {
     r.add("AccountScreen") { AccountScreenView() }
     r.add("ReceiptScreen") { ReceiptScreenView() }
     // crumple:nexus-states begin
-    r.add("Checkout.n0") { CheckoutView(name: "Ana", cta: "Jetzt bezahlen") }
-    r.add("Checkout.n1") { CheckoutView(name: "Ana", cta: "Jetzt bezahlen und Karte für zukünftige Einkäufe speichern") }
-    r.add("Checkout.n2") { CheckoutView(name: "Maximiliane Alexandra von Hohenberg-Lichtenstein", cta: "Pay now") }
-    r.add("Checkout.n3") { CheckoutView(name: "Bartholomew Maximilian Fitzgerald-Wellington", cta: "Jetzt bezahlen und Karte speichern") }
-    r.add("Checkout.n4") { CheckoutView(name: "", cta: "Pay now") }
-    r.add("Checkout.n5") { CheckoutView(name: "Ana", cta: "") }
-    r.add("Checkout.n6") { CheckoutView(name: "José María de la Cruz 🌮👩🏽‍🚀", cta: "Payer maintenant et enregistrer la carte") }
+    r.add("Checkout.n0") { CheckoutView(name: "Ana", cta: "Jetzt bezahlen und Karte speichern") }
+    r.add("Checkout.n1") { CheckoutView(name: "Ana", cta: "Kreditkartenzahlung") }
+    r.add("Checkout.n2") { CheckoutView(name: "María de los Ángeles Fernández-Villalobos Montenegro", cta: "Pay now") }
+    r.add("Checkout.n3") { CheckoutView(name: "", cta: "Pay now") }
+    r.add("Checkout.n4") { CheckoutView(name: "Ana", cta: "") }
+    r.add("Checkout.n5") { CheckoutView(name: "Maximilian Alexander von Hohenberg-Schwarzenbach", cta: "Jetzt bezahlen und Karte für später speichern") }
+    r.add("Checkout.n6") { CheckoutView(name: "Ana", cta: "ادفع الآن باستخدام البطاقة المحفوظة") }
+    r.add("Checkout.n7") { CheckoutView(name: "Ana", cta: "Pay 1,234,567.89 EUR now") }
     // crumple:nexus-states end
 }
 #endif

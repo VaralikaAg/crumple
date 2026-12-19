@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crumple — crash tests for SwiftUI screens</title>
-<meta name="description" content="Crumple renders a SwiftUI screen in 70 hostile states, finds what breaks with fixed rules, has Fireworks Nexus race four fixers, and accepts a patch only when the re-rendered screen proves it.">
+<meta name="description" content="Crumple renders a SwiftUI screen in hostile states, finds what breaks with fixed rules, has Fireworks Nexus fix it, and accepts a fix only when the re-rendered screen proves it.">
 <style>
 :root {
   --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
@@ -21,17 +21,22 @@ body { margin: 0; background: var(--paper); color: var(--ink);
 .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
 a { color: var(--blue); text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+code { font: .88em var(--data); background: var(--wash); padding: .1em .35em;
+  border-radius: 3px; }
+pre { font: .82rem/1.6 var(--data); background: var(--ink); color: #dbe3ea;
+  padding: 1rem 1.15rem; border-radius: 8px; overflow-x: auto; margin: .9rem 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: 1em; }
 
 .top { display: flex; justify-content: space-between; align-items: baseline;
   padding: 1.15rem 0 .85rem; border-bottom: 1px solid var(--hair); }
 .word { font-family: var(--display); font-weight: 600; font-size: 1.3rem;
-  font-weight: 600; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+  color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
 .navlinks { display: flex; gap: 1.5rem; font-size: .92rem; }
 .navlinks a { color: var(--muted); text-decoration: none; }
 .navlinks a:hover { color: var(--ink); }
 
 .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 3.2rem;
-  align-items: center; padding: 3.4rem 0 3rem; }
+  align-items: center; padding: 3.2rem 0 3rem; }
 .hero h1 { font-family: var(--display); font-weight: 600;
   font-size: clamp(2.6rem, 5.2vw, 4.05rem); line-height: 1.03;
   letter-spacing: -.016em; margin: 0 0 1.15rem; max-width: 12ch; }
@@ -48,33 +53,43 @@ a { color: var(--blue); text-underline-offset: 2px; }
 .note { margin: 1.1rem 0 0; font: .78rem var(--data); color: var(--muted); }
 
 .hero-visual { display: flex; flex-direction: column; align-items: center; }
-.cmp { position: relative; width: min(320px, 76vw); aspect-ratio: 804 / 1748;
-  margin: 0; border-radius: 34px; overflow: hidden; background: var(--surface);
+.story { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.phone { position: relative; width: min(320px, 76vw); aspect-ratio: 804 / 1748;
+  border-radius: 34px; overflow: hidden; background: var(--surface);
   border: 1.5px solid var(--hair);
   box-shadow: 0 30px 70px rgba(23,34,45,.16), 0 2px 8px rgba(23,34,45,.06); }
-.cmp img { position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; display: block; user-select: none; -webkit-user-drag: none; }
-.cmp .before { clip-path: inset(0 calc(100% - var(--cut, 50%)) 0 0); }
-.cmp .divider { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%);
-  width: 0; border-left: 2px solid #fff;
-  box-shadow: 0 0 0 .5px rgba(23,34,45,.3); pointer-events: none; }
-.cmp .knob { position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%);
-  width: 36px; height: 36px; border-radius: 50%; background: #fff;
-  box-shadow: 0 2px 12px rgba(23,34,45,.35); }
-.cmp .knob::before, .cmp .knob::after { content: ""; position: absolute; top: 50%;
-  border: 5px solid transparent; margin-top: -5px; }
-.cmp .knob::before { left: 5px; border-right-color: var(--ink); }
-.cmp .knob::after { right: 5px; border-left-color: var(--ink); }
-.cmp .tag { position: absolute; top: 12px; font: 500 .68rem var(--data);
-  padding: .16rem .45rem; border-radius: 4px; background: rgba(255,255,255,.94);
-  color: var(--ink); border: 1px solid var(--hair); pointer-events: none; }
-.cmp .tag.l { left: 12px; }
-.cmp .tag.r { right: 12px; }
-.cmp input { position: absolute; inset: 0; width: 100%; height: 100%;
-  opacity: 0; cursor: ew-resize; margin: 0; }
-.cmp:focus-within { outline: 2px solid var(--blue); outline-offset: 4px; }
-.cap { text-align: center; font: .78rem var(--data); color: var(--muted);
-  margin: .95rem 0 0; }
+.phone .shot { position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block; opacity: 0; transition: opacity .65s ease; }
+.phone .pill { position: absolute; top: 12px; left: 12px; z-index: 3;
+  font: 500 .66rem var(--data); padding: .16rem .45rem; border-radius: 4px;
+  background: rgba(255,255,255,.95); color: var(--ink); border: 1px solid var(--hair);
+  transition: color .3s ease, border-color .3s ease; }
+.story[data-phase="0"] .s0 { opacity: 1; }
+.story[data-phase="1"] .s1, .story[data-phase="2"] .s1 { opacity: 1; }
+.story[data-phase="1"] .pill, .story[data-phase="2"] .pill {
+  color: var(--fail); border-color: var(--fail); }
+.marks { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.mark { position: absolute; opacity: 0; transform: scale(.94);
+  transition: opacity .3s ease, transform .3s ease; }
+.story[data-phase="2"] .mark { opacity: 1; transform: none; }
+.story[data-phase="2"] .m2 { transition-delay: .5s; }
+.story[data-phase="2"] .m3 { transition-delay: 1s; }
+.mark .ring { position: absolute; inset: 0; border: 3px solid var(--fail);
+  border-radius: 50%; box-shadow: 0 0 0 3px rgba(185,52,44,.16); }
+.mark .lab { position: absolute; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; font: 500 .62rem var(--data); font-style: normal;
+  color: var(--fail); background: #fff; border: 1px solid var(--fail);
+  border-radius: 4px; padding: .12rem .4rem; }
+.mark .lab.below { top: calc(100% + 5px); }
+.mark .lab.above { bottom: calc(100% + 5px); }
+.m1 { left: 8%; top: 34.4%; width: 83%; height: 7.4%; }
+.m2 { left: 55%; top: 61.4%; width: 37%; height: 6.8%; }
+.m3 { left: 52.5%; top: 84%; width: 44%; height: 8.6%; }
+.say { text-align: center; font-family: var(--display); font-weight: 600;
+  font-size: 1.35rem; letter-spacing: -.01em; margin: 1.05rem 0 .2rem;
+  max-width: 22rem; transition: opacity .28s ease; }
+.subsay { text-align: center; font-size: .88rem; color: var(--muted);
+  margin: 0; max-width: 22rem; min-height: 2.7em; transition: opacity .28s ease; }
 
 .reel { display: grid; grid-template-columns: 1fr 400px; gap: 3.2rem;
   align-items: center; padding: 3.2rem 0; border-top: 1px solid var(--hair); }
@@ -103,14 +118,9 @@ h2 { font-family: var(--display); font-weight: 600;
   margin: .2rem 0 .55rem; color: #fff; letter-spacing: -.005em; }
 .loop p { font-size: .89rem; line-height: 1.58; color: #b7c2cb; margin: 0; }
 
-.proof { padding: 3.2rem 0 2.8rem; }
-.sheet { margin: 1.7rem 0 1.3rem; border-top: 1.5px solid var(--ink); }
-.sheet > div { display: grid; grid-template-columns: 15rem 1fr; gap: 1rem;
-  padding: .82rem 0; border-bottom: 1px solid var(--hair); align-items: baseline; }
-.sheet dt { font: 500 .8rem var(--data); color: var(--muted); margin: 0; }
-.sheet dd { margin: 0; font-size: 1rem; color: #37434f; }
-.sheet dd b { font-family: var(--display); font-weight: 600; font-size: 1.4rem;
-  color: var(--ink); margin-right: .35rem; letter-spacing: -.01em; }
+.start { padding: 3.2rem 0 2.8rem; }
+.start p { max-width: 36rem; color: #46525e; }
+.start pre { max-width: 40rem; }
 
 .runs { padding: 2.6rem 0 1rem; border-top: 1px solid var(--hair); }
 .run { display: grid; grid-template-columns: 7.4rem 1fr; gap: .3rem 1rem;
@@ -140,7 +150,6 @@ footer .flinks a { margin-left: 1.3rem; }
   .reel { grid-template-columns: 1fr; gap: 2rem; }
   .reel-vid { max-width: 400px; margin: 0 auto; }
   .loop { grid-template-columns: 1fr 1fr; }
-  .sheet > div { grid-template-columns: 1fr; gap: .15rem; }
 }
 @media (max-width: 34rem) {
   .run { grid-template-columns: 1fr; }
@@ -151,7 +160,7 @@ footer .flinks a { margin-left: 1.3rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .btn { transition: none; }
+  .btn, .phone .shot, .mark, .say, .subsay { transition: none; }
 }
 </style>
 </head>
@@ -161,6 +170,7 @@ footer .flinks a { margin-left: 1.3rem; }
   <a class="word" href="./">crumple</a>
   <div class="navlinks">
     <a href="docs.html">docs</a>
+    <a href="#start">install</a>
     <a href="#runs">runs</a>
     <a href="https://github.com/VaralikaAg/crumple">GitHub</a>
   </div>
@@ -169,9 +179,9 @@ footer .flinks a { margin-left: 1.3rem; }
 <header class="hero">
   <div class="hero-copy">
     <h1>Crash tests for SwiftUI screens.</h1>
-    <p class="lede">Crumple renders your screen in 70 hostile states, finds what breaks
-    with fixed rules, has Fireworks Nexus race four fixers, and accepts a patch only
-    when the re-rendered screen proves it.</p>
+    <p class="lede">Crumple renders your screen in hostile states — small phones, dark
+    mode, the largest text, long translations — finds what breaks, has Fireworks Nexus
+    fix it, and accepts a fix only when the re-rendered screen proves it.</p>
     <div class="cta">
       <a class="btn primary" href="runs/20261219-134110-session.html">Watch the 25-second reel</a>
       <a class="btn" href="docs.html">Read the docs</a>
@@ -179,18 +189,22 @@ footer .flinks a { margin-left: 1.3rem; }
     <p class="note">No Simulator needed. A model never judges a screen.</p>
   </div>
   <div class="hero-visual">
-    <figure class="cmp" id="cmp" style="--cut: 100%">
-      <img class="after" src="assets/after.jpg"
-        alt="Checkout, German, largest text size, after the fix: the full name wraps and the buttons stack and wrap.">
-      <img class="before" src="assets/before.jpg"
-        alt="Checkout, German, largest text size, before the fix: the name and both buttons are truncated with ellipses.">
-      <div class="divider"><span class="knob"></span></div>
-      <span class="tag l">before</span>
-      <span class="tag r">after</span>
-      <input id="cut" type="range" min="0" max="100" value="100"
-        aria-label="Compare before and after the fix">
+    <figure class="story" id="story" data-phase="0">
+      <div class="phone">
+        <img class="shot s0" src="assets/trip-default.jpg"
+          alt="Trip details screen in its default state: Lisbon, dates, travelers, price breakdown, Confirm booking button.">
+        <img class="shot s1" src="assets/trip-broken.jpg"
+          alt="The same screen in German at the largest text size: destination, dates, travelers, price and button label are truncated.">
+        <div class="marks" aria-hidden="true">
+          <span class="mark m1"><i class="ring"></i><em class="lab below">destination cut off</em></span>
+          <span class="mark m2"><i class="ring"></i><em class="lab above">traveler count cut off</em></span>
+          <span class="mark m3"><i class="ring"></i><em class="lab above">button label cut off</em></span>
+        </div>
+        <span class="pill" id="pill">default</span>
+      </div>
+      <p class="say" id="say">Looks fine.</p>
+      <p class="subsay" id="subsay">Trip details, default settings. It looks right.</p>
     </figure>
-    <p class="cap">Checkout, German, largest text size. Drag the divider.</p>
   </div>
 </header>
 
@@ -201,9 +215,9 @@ footer .flinks a { margin-left: 1.3rem; }
     large text and German break it; the agent's attempts arrive one by one, including a
     regression, and the same state comes back fixed.</p>
     <ul class="ticks">
-      <li>70 states rendered, 19 held out from every fixer</li>
-      <li>Four fixers raced: reflow, wrap, scroll, and an agent that reads its own renders</li>
-      <li>Round 1 rejected everything. Round 2 the agent won</li>
+      <li>Sees the states your tests never render: small phones, dark mode, the largest text, long translations</li>
+      <li>A model never judges a screen — fixed rules read every render</li>
+      <li>You get a report, a live view while it runs, and a patch to apply</li>
     </ul>
     <p class="more"><a href="runs/20261219-134110-session.html">Full session page</a><a href="runs/20261219-134110.html">Run report</a><a href="runs/20261219-134110-live.html">Live view</a></p>
   </div>
@@ -222,7 +236,7 @@ footer .flinks a { margin-left: 1.3rem; }
         <h3>break</h3>
         <p>Crumple renders the screen headlessly across device sizes, dark mode, large
         text and locales, plus hostile states Fireworks Nexus invents from the source.
-        Nineteen states are held out.</p></li>
+        Some states are held out before any fixer runs.</p></li>
       <li><span class="n">2</span>
         <h3>check</h3>
         <p>Six fixed rules read the accessibility tree and Apple Vision OCR of each
@@ -231,8 +245,8 @@ footer .flinks a { margin-left: 1.3rem; }
       <li><span class="n">3</span>
         <h3>race</h3>
         <p>Three one-shot strategies and a tool-using agent race in parallel. The agent
-        sees its own failing renders and revises, capped at 8 turns, 16 tool calls,
-        60k tokens and 300 seconds.</p></li>
+        sees its own failing renders and revises, capped by turns, tool calls, tokens
+        and wall clock.</p></li>
       <li><span class="n">4</span>
         <h3>prove</h3>
         <p>A candidate wins only if the smallest diff passes every guard on a re-render,
@@ -243,16 +257,15 @@ footer .flinks a { margin-left: 1.3rem; }
 </section>
 
 <div class="wrap">
-<section class="proof" id="proof">
-  <h2>Measured, not estimated.</h2>
-  <dl class="sheet">
-    <div><dt>Real Nexus fix runs</dt><dd><b>6 of 10</b> produced a patch proven on every state</dd></div>
-    <div><dt>Held-out states per pass</dt><dd><b>16–19</b>, never shown to the fixer that solved it</dd></div>
-    <div><dt>Proven patches by the agent</dt><dd><b>3 of 6</b>, against one-shot strategies that could read no renders</dd></div>
-    <div><dt>Seeded screens</dt><dd><b>11 of 12</b> buggy screens caught, 5 of 5 good screens clean</dd></div>
-    <div><dt>Unit tests</dt><dd><b>96</b> passing</dd></div>
-  </dl>
-  <p class="more"><a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">The full proof sheet, including what is not measured</a></p>
+<section class="start" id="start">
+  <h2>Start in three commands.</h2>
+  <pre><code>git clone https://github.com/VaralikaAg/crumple &amp;&amp; cd crumple
+pip install -e .
+export FIREWORKS_API_KEY=...
+crumple fix Checkout --live</code></pre>
+  <p>Open the printed <code>live.html</code> while it runs. Add <code>--apply</code> to
+  write the proven patch to your file. The one-time simless setup (macOS, Python 3) is
+  two lines — <a href="docs.html#quickstart">see the docs</a>.</p>
 </section>
 
 <section class="runs" id="runs">
@@ -372,22 +385,50 @@ footer .flinks a { margin-left: 1.3rem; }
 
 <script>
 (function () {
-  var cmp = document.getElementById('cmp');
-  var input = document.getElementById('cut');
-  function set(v) { cmp.style.setProperty('--cut', v + '%'); input.value = v; }
-  input.addEventListener('input', function () { set(parseFloat(input.value)); });
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { set(50); return; }
-  // one orchestrated sweep on load: all-before, then ease to the middle
-  var start = null, from = 100, to = 50, dur = 1500;
-  setTimeout(function () {
-    requestAnimationFrame(function step(ts) {
-      if (start === null) start = ts;
-      var p = Math.min(1, (ts - start) / dur);
-      var e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-      if (document.activeElement !== input) set(from + (to - from) * e);
-      if (p < 1) requestAnimationFrame(step);
-    });
-  }, 900);
+  var story = document.getElementById('story');
+  var say = document.getElementById('say');
+  var sub = document.getElementById('subsay');
+  var pill = document.getElementById('pill');
+  var phases = [
+    { p: 0, d: 3200, main: "Looks fine.",
+      sub: "Trip details, default settings. It looks right.",
+      pill: "default" },
+    { p: 1, d: 2600, main: "Crumple breaks it.",
+      sub: "The same screen, rendered in German at the largest text size.",
+      pill: "German · largest text size" },
+    { p: 2, d: 5200, main: "Three things break.",
+      sub: "The destination, the traveler count, the button label. Crumple points at each one — 5 findings in this state.",
+      pill: "German · largest text size" }
+  ];
+  function apply(ph) {
+    story.setAttribute('data-phase', ph.p);
+    say.style.opacity = 0; sub.style.opacity = 0;
+    setTimeout(function () {
+      say.textContent = ph.main; sub.textContent = ph.sub;
+      pill.textContent = ph.pill;
+      say.style.opacity = 1; sub.style.opacity = 1;
+    }, 280);
+  }
+  var forced = new URLSearchParams(location.search).get('phase');
+  if (forced !== null) {
+    var ph = phases[+forced] || phases[0];
+    story.setAttribute('data-phase', ph.p);
+    say.textContent = ph.main; sub.textContent = ph.sub; pill.textContent = ph.pill;
+    return;
+  }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    story.setAttribute('data-phase', 2);
+    say.textContent = phases[2].main; sub.textContent = phases[2].sub;
+    pill.textContent = phases[2].pill;
+    return;
+  }
+  var i = 0;
+  apply(phases[0]);
+  setTimeout(function tick() {
+    i = (i + 1) % phases.length;
+    apply(phases[i]);
+    setTimeout(tick, phases[i].d);
+  }, phases[0].d);
 })();
 </script>
 </body>
