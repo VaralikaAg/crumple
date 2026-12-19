@@ -85,6 +85,8 @@ pre code { background: none; padding: 0; font-size: 1em; }
 .m1 { left: 8%; top: 34.4%; width: 83%; height: 7.4%; }
 .m2 { left: 55%; top: 61.4%; width: 37%; height: 6.8%; }
 .m3 { left: 52.5%; top: 84%; width: 44%; height: 8.6%; }
+.m4 { left: 4%; top: 47.5%; width: 20%; height: 33%; }
+.m4 .lab { left: 0; transform: none; }
 .say { text-align: center; font-family: var(--display); font-weight: 600;
   font-size: 1.35rem; letter-spacing: -.01em; margin: 1.05rem 0 .2rem;
   max-width: 22rem; transition: opacity .28s ease; }
@@ -100,8 +102,6 @@ h2 { font-family: var(--display); font-weight: 600;
 .ticks { list-style: none; padding: 0; margin: 1.3rem 0 1.3rem; max-width: 34rem; }
 .ticks li { padding: .58rem 0; border-top: 1px solid var(--hair); font-size: .93rem; }
 .ticks li:last-child { border-bottom: 1px solid var(--hair); }
-.more { margin: 1.1rem 0 0; font-size: .93rem; }
-.more a { margin-right: 1.4rem; }
 .reel-vid { margin: 0; }
 .reel-vid video { width: 100%; display: block; border-radius: 10px;
   border: 1.5px solid var(--hair); background: var(--paper);
@@ -163,7 +163,7 @@ footer .flinks a { margin-left: 1.3rem; }
     mode, the largest text, long translations — finds what breaks, has Fireworks Nexus
     fix it, and accepts a fix only when the re-rendered screen proves it.</p>
     <div class="cta">
-      <a class="btn primary" href="runs/20261219-134110-session.html">Watch the 25-second reel</a>
+      <a class="btn primary" href="#reel">Watch the 24-second reel</a>
       <a class="btn" href="docs.html">Read the docs</a>
     </div>
     <p class="note">No Simulator needed. A model never judges a screen.</p>
@@ -179,6 +179,7 @@ footer .flinks a { margin-left: 1.3rem; }
           <span class="mark m1"><i class="ring"></i><em class="lab below">destination cut off</em></span>
           <span class="mark m2"><i class="ring"></i><em class="lab above">traveler count cut off</em></span>
           <span class="mark m3"><i class="ring"></i><em class="lab above">button label cut off</em></span>
+          <span class="mark m4"><i class="ring"></i><em class="lab below">icons overflow</em></span>
         </div>
         <span class="pill" id="pill">default</span>
       </div>
@@ -191,19 +192,18 @@ footer .flinks a { margin-left: 1.3rem; }
 <section class="reel" id="reel">
   <div class="reel-copy">
     <h2>Watch the whole loop.</h2>
-    <p>One real run, 25 seconds, rendered screens only. The default screen looks fine;
-    large text and German break it; the agent's attempts arrive one by one, including a
-    regression, and the same state comes back fixed.</p>
+    <p>Trip details, 24 seconds, rendered screens only. The default screen looks fine;
+    large text and German break it; Crumple circles each thing that broke, the fixers
+    race, and the proven fix comes back clean.</p>
     <ul class="ticks">
       <li>Sees the states your tests never render: small phones, dark mode, the largest text, long translations</li>
       <li>A model never judges a screen — fixed rules read every render</li>
       <li>You get a report, a live view while it runs, and a patch to apply</li>
     </ul>
-    <p class="more"><a href="runs/20261219-134110-session.html">Full session page</a><a href="runs/20261219-134110.html">Run report</a><a href="runs/20261219-134110-live.html">Live view</a></p>
   </div>
   <figure class="reel-vid">
-    <video controls preload="metadata" playsinline poster="assets/reel-poster.jpg?v=2"
-      src="runs/20261219-134110-session.mp4?v=2"></video>
+    <video controls preload="metadata" playsinline poster="assets/reel-trip-poster.jpg?v=1"
+      src="assets/reel-trip.mp4?v=1"></video>
   </figure>
 </section>
 </div>
@@ -251,7 +251,7 @@ crumple fix Checkout --live</code></pre>
 <footer>
   <span>Rendered headlessly with simless (Apache-2.0, Abacus.AI). Rules checked
   deterministically, OCR by Apple Vision. No model judged any screen.</span>
-  <span class="flinks"><a href="docs.html">docs</a><a href="https://github.com/VaralikaAg/crumple">GitHub</a><a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">proof</a></span>
+  <span class="flinks"><a href="docs.html">docs</a><a href="https://github.com/VaralikaAg/crumple">GitHub</a></span>
 </footer>
 </div>
 
@@ -268,8 +268,8 @@ crumple fix Checkout --live</code></pre>
     { p: 1, d: 2600, main: "Crumple breaks it.",
       sub: "The same screen, rendered in German at the largest text size.",
       pill: "German · largest text size" },
-    { p: 2, d: 5200, main: "Three things break.",
-      sub: "The destination, the traveler count, the button label. Crumple points at each one — 5 findings in this state.",
+    { p: 2, d: 5200, main: "Four things break.",
+      sub: "The destination, the traveler count, the icons, the button label. Crumple points at each one — 5 findings in this state.",
       pill: "German · largest text size" }
   ];
   function apply(ph) {
