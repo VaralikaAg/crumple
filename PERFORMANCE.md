@@ -18,10 +18,12 @@ Run `python3 tools/bench.py` to regenerate the main table from the records.
 | 20261218-191014 | fix | 279.6 | 350.7 | 92 | 6 | 10 | 20,503 / 45,263 | **PASS** — **agent**, 89 lines, 16 held out; all 3 one-shots rejected |
 | 20261218-204418 | fix `--live` | 128.4 | 197.2 | 90 | 8 | 6 | 8,115 / 24,591 | **PASS** — scroll 38 lines; agent saw images (62→10→3 failures) then **early-stopped** |
 | 20261218-231124 | fix `--live` | 124.1 | 191.0 | 91 | 10 | 6 | 8,860 / 38,087 | **PASS** — scroll 49 lines, 63 states; agent eyes on both turns (61→4→6) then **early-stopped** |
+| 20261219-133738 | fix `--live` | 122.2 | 189.3 | 89 | 8 | 6 | 8,171 / 48,793 | **PASS** — **agent**, 34 lines, 16 held out; scroll also passed (52 lines) — smallest passing diff won |
+| 20261219-134110 | fix `--live` (recorded) | 546.6 | 609.3 | 94 | 11 | 18 | 76,084 / 95,741 | **PASS** in round 2 — **agent**, 54 lines, 19 held out; round 1 all rejected (agent hit wall-clock budget at 343 s) |
 
 Reading the table honestly:
 
-- **4 of 8 real fix runs produced a proven patch** (112704, 191014, 204418, 231124).
+- **6 of 10 real fix runs produced a proven patch** (112704, 191014, 204418, 231124, 133738, 134110).
   The four failures (110427–112224) are the development runs whose bugs are in the bug
   ledger (`TODO.md`); each one's fix is in the code and covered by a regression test.
 - **The agent beat the one-shots when it mattered** (191014: all three rejected, agent
@@ -63,15 +65,22 @@ Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
 
 - 3 parallel candidates: **42.2 s wall** vs **115.0 s** summed one-at-a-time — **2.7×**.
 
-## 6. Agent loop behaviour (real API, 191014 + 204418 + 231124)
+## 6. Agent loop behaviour (real API, 191014 + 204418 + 231124 + 133738 + 134110)
 
-- Budgets never tripped on a real run; the only exits were a pass or the early stop.
 - 191014: 6 turns to pass (of 6 allowed → budgets raised to 8 turns / 16 tool calls /
   300 s for margin).
 - 204418: images accepted by the route on both turns (no text-only fallback);
   failures 62 → 10 → 3 across two turns before yielding to scroll.
 - 231124: eyes on both turns (61 → 4, then a regression to 6); stood down at 124 s when
   scroll passed at 72.7 s.
+- 133738: the agent passed in 2 turns (ViewThatFits + explicit wrapping Text labels);
+  both `scroll` (52 lines) and the agent (34 lines) passed — the smallest proven diff
+  won, so the race picked the agent's patch over the one-shot.
+- 134110 (recorded session): round 1 all rejected — reflow and scroll hit the 16,384-token
+  reply cap, wrap still failed, and the agent stopped itself on the **wall-clock budget**
+  at 343.3 s (5 turns, 63 → 7 → 10 → 7 → 63 → 5 failures). Round 2 the agent passed in
+  203.2 s (54 lines, 19 held out) while all three one-shots failed again. The budget
+  fires between turns, so a stop can overshoot by one turn's duration (~43 s here).
 - Unit tests: **96 pass** (`python3 -m unittest discover -s tests`), covering the
   rules, guard (incl. a fix that deletes the label and one that shrinks text), the
   agent loop (budgets, no-progress, held-out hiding, eyes fallback, early stop),

@@ -69,6 +69,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .84rem; border-top: 1
     <li><span class="n">3</span> race: three strategies and a tool-using agent</li>
     <li><span class="n">4</span> prove: held-out states and guards</li>
   </ol>
+  <p class="lede" style="font-size:.95rem;margin-top:1.1rem"><a href="runs/20261219-134110-session.html">Watch a recorded session</a> — one command typed, the loop running, the verdict. 23 seconds, real run.</p>
 </header>
 
 <h2>Recorded runs<span class="count">real Fireworks Nexus API</span></h2>
@@ -77,6 +78,28 @@ states, findings, racing candidates, guard verdicts and the per-call model ledge
 against a local mock model are not published. Failed runs are published as-is — a fix is
 only ever accepted when the re-rendered screen proves it, and "not fixed" is reported
 honestly.</p>
+
+<div class="run">
+  <span class="meta">2026-12-19<br>recorded session</span>
+  <div><span class="title">Checkout <span class="id">20261219-134110</span></span>
+    <span class="chip pass">fixed</span>
+    <p>One command, typed once, recorded end to end. Round 1 rejected everything —
+    reflow and scroll hit the reply token cap, wrap still failed, and the agent stopped
+    itself on its wall-clock budget at 343 s. Round 2 the agent passed: 54 lines,
+    proven on 70 states including 19 held out, while all three one-shots failed again.</p>
+    <span class="links"><a href="runs/20261219-134110-session.html">watch the recording</a><a href="runs/20261219-134110.html">report</a><a href="runs/20261219-134110-live.html">live view</a></span></div>
+</div>
+
+<div class="run">
+  <span class="meta">2026-12-19<br>fix, live view</span>
+  <div><span class="title">Checkout <span class="id">20261219-133738</span></span>
+    <span class="chip pass">fixed</span>
+    <p>The agent won the race. It passed in 2 turns — a <code>ViewThatFits</code> row
+    with explicit wrapping labels for long German CTAs — while <code>scroll</code> also
+    passed with 52 lines. Both were proven on 70 states including 16 held out; the
+    smallest passing diff won, so the agent's 34-line patch is the one you get.</p>
+    <span class="links"><a href="runs/20261219-133738.html">report</a><a href="runs/20261219-133738-live.html">live view</a></span></div>
+</div>
 
 <div class="run">
   <span class="meta">2026-12-18<br>fix, live view</span>
