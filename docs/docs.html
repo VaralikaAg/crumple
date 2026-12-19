@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crumple — docs</title>
+<meta name="description" content="Install Crumple, run check and fix, and read how break, check, race and prove work.">
+<style>
+:root {
+  --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
+  --hair: #ccd3d4; --wash: #e9ece8;
+  --fail: #b9342c; --pass: #1b6a45; --blue: #1f4e79;
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --data: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.62 var(--body); }
+a { color: var(--blue); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+code { font: .88em var(--data); background: var(--wash); padding: .1em .35em;
+  border-radius: 3px; }
+pre { font: .82rem/1.6 var(--data); background: var(--ink); color: #dbe3ea;
+  padding: 1rem 1.15rem; border-radius: 8px; overflow-x: auto; margin: .9rem 0 1.2rem; }
+pre code { background: none; padding: 0; font-size: 1em; }
+pre .c { color: #8fa0ad; }
+
+.top { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 1.15rem 1.5rem .85rem; border-bottom: 1px solid var(--hair);
+  max-width: 68rem; margin: 0 auto; }
+.word { font-family: var(--display); font-weight: 600; font-size: 1.3rem;
+  color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+.navlinks { display: flex; gap: 1.5rem; font-size: .92rem; }
+.navlinks a { color: var(--muted); text-decoration: none; }
+.navlinks a:hover, .navlinks a.on { color: var(--ink); }
+
+.layout { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem 4rem;
+  display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 3.2rem; }
+.toc { position: sticky; top: 1.4rem; align-self: start; padding-top: 2.6rem; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { border-left: 2px solid var(--wash); }
+.toc a { display: block; padding: .32rem 0 .32rem .8rem; font-size: .88rem;
+  color: var(--muted); text-decoration: none; margin-left: -2px;
+  border-left: 2px solid transparent; }
+.toc a:hover { color: var(--ink); }
+.toc a.on { color: var(--ink); border-left-color: var(--ink); }
+
+article { padding-top: 2.6rem; max-width: 46rem; }
+article h1 { font-family: var(--display); font-weight: 600;
+  font-size: clamp(2.4rem, 4.6vw, 3.4rem); line-height: 1.05;
+  letter-spacing: -.015em; margin: 0 0 .8rem; }
+article .lede { font-size: 1.1rem; color: #46525e; margin: 0 0 2.4rem;
+  max-width: 36rem; }
+article h2 { font-family: var(--display); font-weight: 600; font-size: 1.75rem;
+  letter-spacing: -.01em; margin: 2.8rem 0 .7rem; padding-top: 1.2rem;
+  border-top: 1px solid var(--hair); }
+article h3 { font-size: 1rem; font-weight: 700; margin: 1.5rem 0 .35rem; }
+article p { margin: 0 0 .9rem; }
+article ul { padding-left: 1.15rem; margin: .4rem 0 1rem; }
+article li { margin-bottom: .35rem; }
+
+table { width: 100%; border-collapse: collapse; font-size: .9rem;
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 6px;
+  overflow: hidden; margin: .9rem 0 1.3rem; }
+th, td { text-align: left; padding: .5rem .7rem; border-bottom: 1px solid var(--wash);
+  vertical-align: top; }
+tr:last-child td { border-bottom: none; }
+th { font-weight: 600; color: var(--muted); font-size: .8rem; background: #f7f8f5; }
+td code { white-space: nowrap; }
+
+footer { border-top: 1px solid var(--hair); max-width: 68rem; margin: 0 auto;
+  padding: 1.2rem 1.5rem 3.2rem; color: var(--muted); font-size: .85rem;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem; }
+footer .flinks a { margin-left: 1.3rem; }
+
+@media (max-width: 52rem) {
+  .layout { grid-template-columns: 1fr; gap: 0; }
+  .toc { position: static; padding-top: 1.6rem; }
+  .toc ol { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; }
+  .toc li { border: none; }
+  .toc a { padding: .2rem 0; border: none; }
+  article { padding-top: 1.4rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav class="top">
+  <a class="word" href="./">crumple</a>
+  <div class="navlinks">
+    <a href="./">overview</a>
+    <a class="on" href="docs.html">docs</a>
+    <a href="https://github.com/VaralikaAg/crumple">GitHub</a>
+  </div>
+</nav>
+
+<div class="layout">
+<aside class="toc">
+  <ol>
+    <li><a href="#quickstart">Quick start</a></li>
+    <li><a href="#commands">Commands</a></li>
+    <li><a href="#loop">How it decides</a></li>
+    <li><a href="#rules">The six rules</a></li>
+    <li><a href="#states">States and fixtures</a></li>
+    <li><a href="#agent">The agent loop</a></li>
+    <li><a href="#strategies">Choosing fixers</a></li>
+    <li><a href="#outputs">Outputs</a></li>
+    <li><a href="#limits">Limits</a></li>
+  </ol>
+</aside>
+
+<article>
+<h1>Docs</h1>
+<p class="lede">Crumple finds the real-world inputs that break a SwiftUI screen, has
+Fireworks Nexus race to fix it, and accepts a fix only when the re-rendered screen
+proves it. No Simulator needed.</p>
+
+<h2 id="quickstart">Quick start</h2>
+<p>Requirements: macOS (Apple Vision OCR and the headless render host), Python 3,
+and a Fireworks API key in <code>FIREWORKS_API_KEY</code>.</p>
+<pre><code><span class="c"># once: build simless (headless SwiftUI render host) and link it</span>
+git clone https://github.com/abacusai/simless &amp;&amp; cd simless
+swift build -c release
+ln -s "$PWD/.build/release/simless" ~/.local/bin/simless
+
+<span class="c"># once: install Crumple</span>
+cd crumple
+pip install -e .
+export FIREWORKS_API_KEY=...
+
+<span class="c"># run it from inside your app repo</span>
+cd path/to/YourApp
+crumple check Checkout
+crumple fix Checkout --live</code></pre>
+<p><code>check</code> renders every state and prints the failures. <code>fix</code> adds
+the race and prints the winning patch; add <code>--apply</code> to write it to your
+file. With <code>--live</code>, open the printed <code>live.html</code> in a browser
+while the run goes: it refreshes itself with screenshot cards, red boxes, agent turns
+and code hunks, and the final frame stays on disk.</p>
+<p>Exit codes: <code>0</code> no failures, <code>1</code> failures found,
+<code>2</code> could not run.</p>
+
+<h2 id="commands">Commands</h2>
+<h3>crumple check &lt;screen&gt;</h3>
+<p>Breaks the screen across states and reports what fails. Never edits your source.</p>
+<h3>crumple fix &lt;screen&gt;</h3>
+<p>Runs <code>check</code>, then races fixers, proves the survivors and reports the
+winner. Edits your source only with <code>--apply</code>.</p>
+<table>
+  <tr><th>Flag</th><th>What it does</th></tr>
+  <tr><td><code>--repo PATH</code></td><td>App repo to run in (default: current directory).</td></tr>
+  <tr><td><code>--no-build</code></td><td>Skip the <code>simless up</code> build step.</td></tr>
+  <tr><td><code>--states grid|nexus|both</code></td><td>Fixed grid, Nexus-invented states, or both (default: <code>both</code>).</td></tr>
+  <tr><td><code>--strategies LIST</code></td><td>Subset of <code>reflow,wrap,scroll,agent</code> (default: all four).</td></tr>
+  <tr><td><code>--apply</code></td><td>Write the winning patch to your file.</td></tr>
+  <tr><td><code>--live</code></td><td>Write <code>live.html</code> into the run directory as the run happens.</td></tr>
+  <tr><td><code>--baseline oneshot</code></td><td>Evidence baseline: one generic "make it robust" ask, no findings, one round.</td></tr>
+  <tr><td><code>--json</code></td><td>Print the run record as JSON.</td></tr>
+</table>
+
+<h2 id="loop">How it decides</h2>
+<p>Four steps, in order. The principle throughout: <strong>AI proposes, rendering
+decides.</strong> No model ever judges whether a screen is correct.</p>
+<ul>
+  <li><strong>break.</strong> Render the screen headlessly across a fixed grid of
+  device sizes, dark mode, large text and locales, plus hostile states that a
+  Fireworks Nexus <code>model="auto"</code> call invents from the source. A held-out
+  slice is set aside before any fixer runs.</li>
+  <li><strong>check.</strong> Six fixed rules read the accessibility tree and Apple
+  Vision OCR of each rendered PNG. A finding counts as caused by a state only if the
+  default state passes the same rule.</li>
+  <li><strong>race.</strong> Three one-shot strategies and a bounded tool-using agent
+  run in parallel, each on its own copy of the repo.</li>
+  <li><strong>prove.</strong> A candidate passes only if its re-render has no failures
+  on any state (including held-out ones), no label went missing, no text shrank, and
+  the default layout did not move. Among passing candidates the smallest diff wins.</li>
+</ul>
+
+<h2 id="rules">The six rules</h2>
+<table>
+  <tr><th>Rule</th><th>Fails when</th></tr>
+  <tr><td>Cut-off text</td><td>The end of a button or heading label is not visible in the render (body text is a warning)</td></tr>
+  <tr><td>Overlap</td><td>Two controls cover each other</td></tr>
+  <tr><td>Off-screen</td><td>A control is clipped at a screen edge</td></tr>
+  <tr><td>Small tap target</td><td>A control is smaller than 44 × 44 pt</td></tr>
+  <tr><td>No label</td><td>A control has no accessible name</td></tr>
+  <tr><td>Crash</td><td>The screen dies while rendering</td></tr>
+</table>
+
+<h2 id="states">States and fixtures</h2>
+<p>The fixed grid lives in the app repo's <code>SimlessFixtures.swift</code>. Nexus
+states are written from the screen's own source, compiled, and kept only if they
+compile and render. The held-out set is never shown to any fixer: one-shot strategies
+never receive findings, and the agent's tool output filters held-out failures out of
+what it can see.</p>
+<p>Rendering and state plumbing are handled by
+<a href="https://github.com/abacusai/simless">simless</a> (Apache-2.0, Abacus.AI).</p>
+
+<h2 id="agent">The agent loop</h2>
+<p>The agent has one tool, <code>check_screen(summary, edits)</code>: it proposes a
+summary and a list of edits, always relative to the original source, and gets back
+the rule findings of the re-rendered screen. After each failed check it also receives
+the worst failing render as an image, marked context only; if the route rejects
+images it retries once text-only.</p>
+<p>The loop cannot run forever. Every exit is recorded as a rejection reason:</p>
+<table>
+  <tr><th>Bound</th><th>Limit</th></tr>
+  <tr><td>Turns</td><td>8</td></tr>
+  <tr><td>Tool calls</td><td>16</td></tr>
+  <tr><td>Output tokens</td><td>60,000</td></tr>
+  <tr><td>Wall clock</td><td>300 s (checked between turns)</td></tr>
+  <tr><td>No progress</td><td>identical arguments twice, or the same failure kinds three checks running</td></tr>
+  <tr><td>Early stop</td><td>another candidate already passed — the agent stands down between turns</td></tr>
+</table>
+
+<h2 id="strategies">Choosing fixers</h2>
+<p>By default all four fixers race: <code>reflow</code>, <code>wrap</code>,
+<code>scroll</code> and <code>agent</code>. The user picks beforehand with
+<code>--strategies</code>, for example a cheaper daily run:</p>
+<pre><code>crumple fix Checkout --strategies scroll,agent</code></pre>
+<p>The model does not pick the strategy. Nexus Auto chooses which model serves each
+call, but which fixers run is the user's flag, and which fix wins is the guard's
+verdict — the smallest proven diff.</p>
+
+<h2 id="outputs">Outputs</h2>
+<p>Each run writes <code>.crumple/runs/&lt;run-id&gt;/</code> inside the app repo
+(gitignored):</p>
+<table>
+  <tr><th>File</th><th>Contents</th></tr>
+  <tr><td><code>run.json</code></td><td>Full record: states, findings, every candidate, guard verdicts, per-call ledger (served model, latency, tokens)</td></tr>
+  <tr><td><code>report.html</code></td><td>Self-contained report: contact sheet of before and after renders, race lanes, agent transcript, ledger</td></tr>
+  <tr><td><code>live.html</code></td><td>With <code>--live</code>: the self-refreshing view as the run happened</td></tr>
+  <tr><td><code>candidate.patch</code></td><td>The winning diff, when a candidate passed</td></tr>
+</table>
+<p>Published runs, including failures, are on the <a href="./">overview page</a>.
+Measured numbers and what is not measured are in
+<a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">PERFORMANCE.md</a>.</p>
+
+<h2 id="limits">Limits</h2>
+<ul>
+  <li>simless renders text 2–4% wider than a real iPhone; findings near the limit need a Simulator check.</li>
+  <li>Default-size bordered buttons render 34 pt tall on the host stack (50 pt with <code>.controlSize(.large)</code>), so the small-tap-target rule flags plain buttons; the baseline rule treats those as pre-existing.</li>
+  <li>Body-text truncation is a warning, not a failure.</li>
+  <li>Labels shorter than 4 characters are matched whole.</li>
+  <li>Cut-off-text OCR covers Latin-script labels only; non-Latin labels are skipped because Apple Vision OCR misreads them even when fully visible.</li>
+  <li>The ledger keeps tokens and served model, not dollar cost.</li>
+</ul>
+</article>
+</div>
+
+<footer>
+  <span>Crumple — crash tests for SwiftUI screens.</span>
+  <span class="flinks"><a href="./">overview</a><a href="https://github.com/VaralikaAg/crumple">GitHub</a><a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">proof</a></span>
+</footer>
+<script>
+(function () {
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var heads = Object.keys(links).map(function (id) {
+    return document.getElementById(id);
+  }).filter(Boolean);
+  function mark() {
+    var cur = null;
+    heads.forEach(function (h) {
+      if (h.getBoundingClientRect().top < 140) cur = h.id;
+    });
+    Object.keys(links).forEach(function (id) {
+      links[id].classList.toggle('on', id === cur);
+    });
+  }
+  addEventListener('scroll', mark, { passive: true });
+  mark();
+})();
+</script>
+</body>
+</html>

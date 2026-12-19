@@ -106,20 +106,19 @@ pre.term { font: .78rem/1.5 var(--data); background: #10161d; color: #dbe3ea;
 <span class="runid">recorded session 20261219-134110</span></div>
 <header class="sheet">
 <h1>The whole loop, as it happened.</h1>
-<p class="verdict">One command, typed once. 70 states rendered, 115 failures (3 kinds), then the race fixed the screen — <strong>c24 agent</strong>, 54 lines, proven in 546.6 s.</p>
-<p class="meta">0.8 MB video, real run, no edits — a frame every
-moment the live view changed.</p>
+<p class="verdict">One command, typed once. 70 states rendered, 94 failures found, then the race fixed the screen — the <strong>agent</strong> won in round 2, proven on every state including 19 held out.</p>
+<p class="meta">25 seconds, rendered screens only — no terminal, no code.</p>
 </header>
 
 <h2>What was typed</h2>
 <pre class="cmd">$ python3 -m crumple.cli fix Checkout --repo demo/CheckoutDemo --live</pre>
 
-<h2>The recording <span class="count">what the user watched</span></h2>
-<video controls preload="metadata" src="20261219-134110-session.mp4"></video>
-<p class="quiet">Opens on the command. Then the live view page, exactly as it
-refreshed itself during the run: findings appear, candidates race, the agent's
-turns arrive with its renders and red boxes, the winner is proven. Ends on the
-terminal verdict.</p>
+<h2>The reel <span class="count">rendered screens only</span></h2>
+<video controls preload="metadata" poster="../assets/reel-poster.jpg" src="20261219-134110-session.mp4"></video>
+<p class="quiet">The screen as it was rendered: default looks fine, large text and
+German break it (red boxes mark the failures), the agent's attempts arrive one by one
+— including a regression — and the same state comes back fixed. Then every state
+passes. Captions and failure counts only; the full terminal output is below.</p>
 
 <h2>Terminal transcript <span class="count">full, unedited</span></h2>
 <details><summary>show the complete output</summary>
