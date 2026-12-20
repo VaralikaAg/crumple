@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Good screens for Crumple's evidence run: expected to pass every grid state
+// Good screens for ViewGuard's evidence run: expected to pass every grid state
 // with no findings. Vertical stacking, no lineLimit, no fixed-size rows,
 // system colors only, so large text just makes them taller.
 

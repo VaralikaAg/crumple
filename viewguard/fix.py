@@ -1,4 +1,4 @@
-"""crumple fix: race 3 Nexus strategies in parallel, accept only a proven patch.
+"""viewguard fix: race 3 Nexus strategies in parallel, accept only a proven patch.
 
 Each candidate runs in its own temporary copy of the repo (deleted afterwards),
 so model-written Swift never touches the user's files and never sees held-out
@@ -233,11 +233,12 @@ def _guard_check(repo_copy, cdir, screen, original_source, new_source, fixtures,
     missing = guard.missing_labels(orig_nodes, nodes_c)
     shrink = guard.shrink_violations(original_source, new_source)
     layout = guard.default_looks_same(orig_nodes, nodes_c)
+    unsafe = guard.unsafe_additions(original_source, new_source)
     # Pixel diff is recorded for the report only: the render stack itself varies
     # ~3% between host states, too noisy to gate on.
     cand_png = cdir / f"{cli.safe_name(screen + '@default')}.png"
     diff = pixels.diff_fraction(orig_png, cand_png) if cand_png.exists() else 1.0
-    return new_failures, (missing, shrink, layout), round(diff, 4), nodes_c
+    return new_failures, (missing, shrink, layout, unsafe), round(diff, 4), nodes_c
 
 
 def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures,
@@ -258,13 +259,13 @@ def run_agent_candidate(cid, root, screen, screen_rel, original_source, fixtures
     cand = {"id": cid, "strategy": "agent", "summary": None, "diff_lines": 0,
             "passed": False, "rejected_by": None, "edits": [], "pixel_diff": None,
             "turns": []}
-    work = Path(tempfile.mkdtemp(prefix=f"crumple-{cid}-"))
+    work = Path(tempfile.mkdtemp(prefix=f"viewguard-{cid}-"))
     repo_copy = work / "repo"
     cdir = run_dir / f"candidate-{cid}"
     t_start = time.monotonic()
     try:
         shutil.copytree(root, repo_copy,
-                        ignore=shutil.ignore_patterns(".crumple", ".git", ".build", "DerivedData"))
+                        ignore=shutil.ignore_patterns(".viewguard", ".git", ".build", "DerivedData"))
         try:
             engine.up(repo_copy)
         except engine.EngineError as e:
@@ -448,11 +449,11 @@ def evaluate_candidate(cid, strategy, root, screen, screen_rel, original_source,
     cand["edits"] = edits
     cand["diff_lines"] = guard.diff_lines(original_source, new_source)
 
-    work = Path(tempfile.mkdtemp(prefix=f"crumple-{cid}-"))
+    work = Path(tempfile.mkdtemp(prefix=f"viewguard-{cid}-"))
     repo_copy = work / "repo"
     try:
         shutil.copytree(root, repo_copy,
-                        ignore=shutil.ignore_patterns(".crumple", ".git", ".build", "DerivedData"))
+                        ignore=shutil.ignore_patterns(".viewguard", ".git", ".build", "DerivedData"))
         (repo_copy / screen_rel).write_text(new_source)
         try:
             engine.up(repo_copy)

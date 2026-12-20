@@ -1,4 +1,4 @@
-"""crumple check <Screen>: render the fixed grid + Nexus states, apply fixed rules, report."""
+"""viewguard check <Screen>: render the fixed grid + Nexus states, apply fixed rules, report."""
 import argparse
 import json
 import re
@@ -55,11 +55,14 @@ def check_state(root, run_dir, fixture, suffix, device, dark, text_size, locale)
     if err is not None:
         return sid, [{"rule": "crash", "severity": "failure", "subject": fixture, "detail": err}], None, []
     nodes = tree.get("nodes", [])
-    findings = checks.tree_findings(tree.get("issues", []))
+    findings = checks.tree_findings(tree.get("issues", [])) + checks.node_findings(nodes)
     canvas_w, canvas_h = CANVAS[device]
     targets = checks.ocr_targets(nodes, canvas_w, canvas_h)
     results = ocr.read_labels(png, canvas_w, canvas_h, [(label, *f) for _, label, f in targets])
     findings += checks.cut_off_findings(nodes, results, targets)
+    findings += checks.spacing_findings(nodes)
+    if png is not None:
+        findings += checks.contrast_findings(nodes, png, canvas_w, canvas_h)
     return sid, findings, png, nodes
 
 
@@ -67,10 +70,12 @@ def render_states(root, run_dir, fixtures, screen, nexus_meta=None):
     """Render every fixture over the grid. Returns (states, by_state, default_nodes)."""
     nexus_meta = nexus_meta or {}
     states, by_state, default_nodes = [], {}, []
+    nodes_by_id = {}
     for fixture in fixtures:
         meta = nexus_meta.get(fixture)
         for suffix, device, dark, text_size, locale in GRID:
             sid, findings, png, nodes = check_state(root, run_dir, fixture, suffix, device, dark, text_size, locale)
+            nodes_by_id[sid] = nodes
             states.append({
                 "id": sid, "fixture": fixture, "device": device, "dark": dark,
                 "text_size": text_size, "locale": locale, "png": png.name if png else None,
@@ -81,6 +86,11 @@ def render_states(root, run_dir, fixtures, screen, nexus_meta=None):
             by_state[sid] = findings
             if sid == f"{screen}@default":
                 default_nodes = nodes
+    # Cross-state rule: labels must grow at the largest text size (default vs ax5).
+    for fixture in fixtures:
+        d, l = f"{fixture}@default", f"{fixture}@large-text"
+        if d in nodes_by_id and l in nodes_by_id:
+            by_state[l] = by_state.get(l, []) + checks.scale_findings(nodes_by_id[d], nodes_by_id[l])
     return states, by_state, default_nodes
 
 
@@ -121,7 +131,7 @@ def nexus_states_for(root, screen, fixtures_file, mode, client=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="crumple")
+    ap = argparse.ArgumentParser(prog="viewguard")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="find breaking states for a screen")
     c.add_argument("screen")
@@ -153,7 +163,7 @@ def main(argv=None):
         bad = [s.strip() for s in a.strategies.split(",")
                if s.strip() and s.strip() not in fix.STRATEGIES + ["oneshot"]]
         if bad:
-            print(f"crumple: unknown strategies {bad}; choose from {fix.STRATEGIES + ['oneshot']}",
+            print(f"viewguard: unknown strategies {bad}; choose from {fix.STRATEGIES + ['oneshot']}",
                   file=sys.stderr)
             return 2
 
@@ -162,7 +172,7 @@ def main(argv=None):
         fixtures_file = fixtures_path(root)
         fixtures = screen_fixtures(root, a.screen)
         if not fixtures:
-            print(f"crumple: no fixture named {a.screen} (or {a.screen}.*) in SimlessFixtures.swift", file=sys.stderr)
+            print(f"viewguard: no fixture named {a.screen} (or {a.screen}.*) in SimlessFixtures.swift", file=sys.stderr)
             return 2
         if not a.no_build:
             engine.up(root)
@@ -171,10 +181,10 @@ def main(argv=None):
             kept, dropped, calls, nexus_note, client = nexus_states_for(
                 root, a.screen, fixtures_file, a.states)
             if nexus_note:
-                print(f"crumple: {nexus_note}", file=sys.stderr)
+                print(f"viewguard: {nexus_note}", file=sys.stderr)
             fixtures = screen_fixtures(root, a.screen)
     except engine.EngineError as e:
-        print(f"crumple: {e}", file=sys.stderr)
+        print(f"viewguard: {e}", file=sys.stderr)
         return 2
 
     nexus_meta = {s["name"]: s for s in kept}
@@ -184,12 +194,12 @@ def main(argv=None):
         fixtures = [f for f in fixtures if f in nexus_meta or f == base_fixture(fixtures, a.screen)]
 
     run_id = time.strftime("%Y%m%d-%H%M%S")
-    run_dir = root / ".crumple" / "runs" / run_id
+    run_dir = root / ".viewguard" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
 
     # A finding counts as caused by a state only if the default state passes the same rule.
     if base_fixture(fixtures, a.screen) is None:
-        print(f"crumple: no fixture named exactly {a.screen}; cannot take a default baseline",
+        print(f"viewguard: no fixture named exactly {a.screen}; cannot take a default baseline",
               file=sys.stderr)
         return 2
     states, by_state, default_nodes = render_states(root, run_dir, fixtures, a.screen, nexus_meta)
@@ -262,13 +272,13 @@ def run_fix_command(a, root, run_id, run_dir, states, failures, new, existing, f
 
     source, path = stategen.screen_source(root, a.screen)
     if source is None:
-        print(f"crumple: no `struct {a.screen}View` found in sourceDirs", file=sys.stderr)
+        print(f"viewguard: no `struct {a.screen}View` found in sourceDirs", file=sys.stderr)
         return 2
     if client is None:
         try:
             client = nexus.Nexus()
         except nexus.NexusError as e:
-            print(f"crumple: fix needs Nexus: {e}", file=sys.stderr)
+            print(f"viewguard: fix needs Nexus: {e}", file=sys.stderr)
             return 2
 
     print(f"{a.screen}: {len(failures)} failure(s) across {len(states)} states; fixing")
@@ -309,7 +319,7 @@ def run_fix_command(a, root, run_id, run_dir, states, failures, new, existing, f
             ok, out = engine.reload(root)
             record["applied"] = ok
             if not ok:
-                print(f"crumple: --apply wrote the file but the reload failed; "
+                print(f"viewguard: --apply wrote the file but the reload failed; "
                       f"rebuild with `simless up`: {out[-300:]}", file=sys.stderr)
 
     record["total_wall_s"] = round(time.monotonic() - a.t_start, 1)

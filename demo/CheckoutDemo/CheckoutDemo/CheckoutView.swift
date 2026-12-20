@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Seeded bug for Crumple's Phase 1 demo: the CTA truncates in German at large text sizes.
+// Seeded bug for ViewGuard's Phase 1 demo: the CTA truncates in German at large text sizes.
 struct CheckoutView: View {
     var name = "Ana"
     var cta = "Pay now"

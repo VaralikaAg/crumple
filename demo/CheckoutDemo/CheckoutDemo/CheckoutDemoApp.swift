@@ -1,8 +1,8 @@
 import SwiftUI
 
 // The app entry is a state switcher for manual testing and the demo video:
-// the same states Crumple renders headlessly, on a real device/simulator.
-// CheckoutView.swift itself stays untouched (that is the file Crumple fixes).
+// the same states ViewGuard renders headlessly, on a real device/simulator.
+// CheckoutView.swift itself stays untouched (that is the file ViewGuard fixes).
 @main
 struct CheckoutDemoApp: App {
     @AppStorage("demoState") private var demoState = "default"

@@ -1,9 +1,10 @@
 # Run results (records, renders, reports) are kept outside the repo: ../Evidence
-.crumple/
-demo/CheckoutDemo/.crumple/
+.viewguard/
+demo/CheckoutDemo/.viewguard/
 __pycache__/
 *.pyc
 bin/
 .DS_Store
 .env
 *.env
+*.egg-info/

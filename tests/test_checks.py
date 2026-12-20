@@ -1,11 +1,14 @@
 """Unit tests for the fixed rules. No simless, no model: saved trees and OCR lines only."""
+import struct
 import sys
+import tempfile
 import unittest
+import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from crumple import checks
+from viewguard import checks
 
 TREE = {  # shape of one simless render --json answer, trimmed to what the rules read
     "nodes": [
@@ -21,6 +24,7 @@ TREE = {  # shape of one simless render --json answer, trimmed to what the rules
         'button "Pay now" is cut off at the right edge @380,502 22×34',
         'controls overlap: "Cancel" and "Pay now"',
         'button without accessibility label @16,700 50×50',
+        'button "Pay now" is exposed twice (as the button and as separate text); hide the inner text from accessibility',
         'something we have no rule for',
     ],
 }
@@ -122,11 +126,97 @@ class TestTreeFindings(unittest.TestCase):
         self.assertEqual(f["off_screen"]["subject"], "Pay now")
         self.assertEqual(f["overlap"]["subject"], "Cancel / Pay now")
         self.assertEqual(f["no_label"]["subject"], "button")
+        self.assertEqual(f["duplicate_label"]["subject"], "Pay now")
 
     def test_unknown_issue_becomes_a_warning(self):
         f = [x for x in checks.tree_findings(TREE["issues"]) if x["rule"] == "issue"]
         self.assertEqual(len(f), 1)
         self.assertEqual(f[0]["severity"], "warning")
+
+
+class TestNodeFindings(unittest.TestCase):
+    def test_tiny_button_is_a_failure_and_tiny_body_is_a_warning(self):
+        nodes = [
+            {"role": "button", "label": "Buy", "frame": [16, 100, 60, 8]},
+            {"role": "text", "label": "Terms apply", "frame": [16, 120, 200, 9]},
+            {"role": "text", "label": "Checkout", "frame": [16, 140, 200, 20.5]},
+        ]
+        f = {x["subject"]: x for x in checks.node_findings(nodes)}
+        self.assertEqual(f["Buy"]["rule"], "tiny_text")
+        self.assertEqual(f["Buy"]["severity"], "failure")
+        self.assertEqual(f["Terms apply"]["severity"], "warning")
+        self.assertNotIn("Checkout", f)
+
+    def test_empty_tree_is_a_blank_screen(self):
+        f = checks.node_findings([])
+        self.assertEqual(f[0]["rule"], "blank_screen")
+        self.assertEqual(f[0]["severity"], "failure")
+
+
+def _png(w, h, bg, fg, block=4):
+    """Minimal RGB PNG: bg with a fg block in the top-left corner."""
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    rows = []
+    for y in range(h):
+        row = bytearray()
+        for x in range(w):
+            row += bytes(fg if (x < block and y < block) else bg)
+        rows.append(b"\x00" + bytes(row))
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b"")
+
+
+class TestContrastRule(unittest.TestCase):
+    def _check(self, fg, height=10):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "s.png"
+            p.write_bytes(_png(40, 40, (255, 255, 255), fg))
+            nodes = [{"role": "text", "label": "Terms apply", "frame": [0, 0, 20, height]}]
+            return checks.contrast_findings(nodes, p, 402, 874)
+
+    def test_low_contrast_text_is_flagged(self):
+        f = self._check((170, 170, 170))  # grey on white, ~2.3:1
+        self.assertEqual(f[0]["rule"], "low_contrast")
+        self.assertEqual(f[0]["severity"], "warning")
+
+    def test_high_contrast_text_passes(self):
+        self.assertEqual(self._check((20, 20, 20)), [])
+
+    def test_large_text_threshold_is_lower(self):
+        self.assertEqual(self._check((120, 120, 120), height=30), [])  # ~3.8:1, ok at 3:1
+        self.assertTrue(self._check((120, 120, 120), height=10))       # fails 4.5:1
+
+
+class TestSpacingRule(unittest.TestCase):
+    def test_controls_closer_than_8pt_are_flagged(self):
+        nodes = [{"role": "button", "label": "Cancel", "frame": [16, 100, 80, 44]},
+                 {"role": "button", "label": "Pay", "frame": [100, 100, 80, 44]}]  # 4 pt gap
+        f = checks.spacing_findings(nodes)
+        self.assertEqual(f[0]["rule"], "crowded_controls")
+        self.assertIn("Cancel / Pay", f[0]["subject"])
+
+    def test_8pt_gap_and_overlap_are_not_spacing_findings(self):
+        ok = [{"role": "button", "label": "A", "frame": [16, 100, 80, 44]},
+              {"role": "button", "label": "B", "frame": [104, 100, 80, 44]}]
+        overlap = [{"role": "button", "label": "A", "frame": [16, 100, 80, 44]},
+                   {"role": "button", "label": "B", "frame": [50, 100, 80, 44]}]
+        self.assertEqual(checks.spacing_findings(ok), [])
+        self.assertEqual(checks.spacing_findings(overlap), [])
+
+
+class TestScaleRule(unittest.TestCase):
+    def test_label_that_does_not_grow_is_flagged(self):
+        base = [{"role": "text", "label": "LIS → FRA", "frame": [16, 100, 60, 15.5]}]
+        big = [{"role": "text", "label": "LIS → FRA", "frame": [16, 100, 60, 15.5]}]
+        f = checks.scale_findings(base, big)
+        self.assertEqual(f[0]["rule"], "fixed_text_size")
+        self.assertEqual(f[0]["severity"], "failure")
+
+    def test_label_that_grows_passes(self):
+        base = [{"role": "text", "label": "Deliver to", "frame": [16, 100, 72, 20.5]}]
+        big = [{"role": "text", "label": "Deliver to", "frame": [16, 100, 180, 62.5]}]
+        self.assertEqual(checks.scale_findings(base, big), [])
 
 
 class TestBaselineKey(unittest.TestCase):

@@ -1,13 +1,13 @@
 """Gate 0 live check: one real Nexus `model="auto"` call. Needs FIREWORKS_API_KEY in the env.
 
-Usage (from the Crumple folder): python3 tools/live_check.py
+Usage (from the ViewGuard folder): python3 tools/live_check.py
 Prints the served model, latency and token counts; never prints the key.
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from crumple import nexus
+from viewguard import nexus
 
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["ok"],
           "properties": {"ok": {"type": "boolean"}}}

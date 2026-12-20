@@ -5,12 +5,19 @@
 2. Every label and control from before is still there.
 3. No shrinking: no new minimumScaleFactor / lineLimit / dynamicTypeSize cap.
 4. The default screen looks the same within a small pixel tolerance.
-5. Only that screen's file changed — true by construction: candidates only ever edit that file.
+5. No file, network, process or pasteboard API was added (model-written code is untrusted).
+6. Only that screen's file changed — true by construction: candidates only ever edit that file.
 """
 import difflib
 import re
 
 SHRINK_TOKENS = ("minimumScaleFactor", "lineLimit", "dynamicTypeSize")
+# Model-written fixes are untrusted: a fix accepted for layout must not add file, network,
+# process or pasteboard access that `--apply` would then write into the user's app.
+UNSAFE_APIS = ("URLSession", "FileManager", "Process(", "ProcessInfo", "UserDefaults",
+               "UIApplication", "NSClassFromString", "dlopen", "popen", "system(",
+               "Bundle.", "String(contentsOf", "Data(contentsOf", "CommandLine",
+               "unsafeBitCast", "withUnsafe", "pthread", "CFStream")
 # A dynamicTypeSize cap is a modifier with an argument (.dynamicTypeSize(.large));
 # @Environment(\.dynamicTypeSize) only reads the size and does not shrink anything.
 _DYNAMIC_TYPE_CAP = re.compile(r"\.dynamicTypeSize\(\s*[.(]")
@@ -32,6 +39,11 @@ def missing_labels(original_nodes, candidate_nodes):
 def shrink_violations(original_source, candidate_source):
     """Shrink-related tokens that the candidate added."""
     return [t for t in SHRINK_TOKENS if _token_count(t, candidate_source) > _token_count(t, original_source)]
+
+
+def unsafe_additions(original_source, candidate_source):
+    """File/network/process APIs the candidate added."""
+    return [t for t in UNSAFE_APIS if candidate_source.count(t) > original_source.count(t)]
 
 
 def default_looks_same(original_nodes, candidate_nodes):
@@ -74,7 +86,7 @@ def diff_lines(original_source, candidate_source):
     return n
 
 
-def verdict(new_failures, missing, shrink, layout):
+def verdict(new_failures, missing, shrink, layout, unsafe=()):
     """The rejection reasons for a candidate; empty list means it passed."""
     reasons = []
     if new_failures:
@@ -86,6 +98,8 @@ def verdict(new_failures, missing, shrink, layout):
         reasons.append("text shrinking added: " + ", ".join(shrink))
     if layout:
         reasons.append("default screen changed: " + "; ".join(layout[:3]))
+    if unsafe:
+        reasons.append("unsafe APIs added: " + ", ".join(unsafe[:5]))
     return reasons
 
 

@@ -1,8 +1,8 @@
-# Crumple
+# ViewGuard
 
-*Working name. Crumple finds the real-world inputs that break a SwiftUI screen, has Fireworks Nexus race to fix it, and accepts a fix only when the re-rendered screen proves it. No Simulator needed.*
+*Working name. ViewGuard finds the real-world inputs that break a SwiftUI screen, has Fireworks Nexus race to fix it, and accepts a fix only when the re-rendered screen proves it. No Simulator needed.*
 
-Progress and per-phase checkboxes: [TODO.md](TODO.md). Full plan: [`Plans/PLAN.md`](../Plans/PLAN.md).
+Progress and per-phase checkboxes: [TODO.md](TODO.md).
 
 ## What it is
 
@@ -22,7 +22,7 @@ Progress and per-phase checkboxes: [TODO.md](TODO.md). Full plan: [`Plans/PLAN.m
 ## Layout
 
 ```
-crumple/  cli.py check/fix entry · engine.py wraps simless · checks.py fixed rules · ocr.py Vision OCR
+viewguard/  cli.py check/fix entry · engine.py wraps simless · checks.py fixed rules · ocr.py Vision OCR
 ocr/      main.swift — Apple Vision helper (is the end of a label visible in the PNG?)
 demo/     CheckoutDemo — sample app: 12 buggy screens + 5 good ones (bug list: demo/SEEDED.md)
           VIDEO_SCRIPT.md — demo video shot list
@@ -40,16 +40,16 @@ ln -s "$PWD/.build/release/simless" ~/.local/bin/simless
 
 pip install -e .
 cd demo/CheckoutDemo
-crumple check Checkout
-crumple fix Checkout --live     # live.html: screenshot cards + code hunks, self-refreshing
-crumple fix Checkout --strategies scroll,agent   # fewer tokens for a daily run
+viewguard check Checkout
+viewguard fix Checkout --live     # live.html: screenshot cards + code hunks, self-refreshing
+viewguard fix Checkout --strategies scroll,agent   # fewer tokens for a daily run
 ```
 
 Exit codes: `0` no failures, `1` failures found, `2` could not run. With `--live`, open
 the printed `live.html` in a browser while the run goes; the final frame stays on disk.
 
 Run results (records, renders, reports, evidence videos) are kept outside the repo in
-`../Evidence/`; the tool writes `.crumple/runs/` inside the app repo at runtime, which
+`../Evidence/`; the tool writes `.viewguard/runs/` inside the app repo at runtime, which
 is gitignored. `python3 tools/bench.py` reads `../Evidence/runs` by default.
 
 ## How it decides
@@ -64,6 +64,12 @@ judges whether a screen is correct: AI proposes, rendering decides.
 | Off-screen | A control is clipped at a screen edge |
 | Small tap target | A control is smaller than 44×44 pt |
 | No label | A control has no accessible name |
+| Duplicate label | A control's text is exposed twice to accessibility |
+| Tiny text | A label's frame is under 11 pt tall (body text is a warning) |
+| Low contrast | Text contrast under WCAG AA (4.5:1, or 3:1 at ≥24 pt), estimated from the PNG (warning) |
+| Crowded controls | Two interactive controls are closer than 8 pt apart (warning) |
+| Fixed text size | A label's height did not grow at the largest text size — a fixed `.font(.system(size:))` |
+| Blank screen | The render produced no accessibility nodes |
 | Crash | The screen dies while rendering |
 
 A finding counts as caused by a state only if the default state passes the same rule.
@@ -77,9 +83,9 @@ A finding counts as caused by a state only if the default state passes the same 
   one manual screenshot at a time, while the tests stayed green.
 - The [TED app's layout broke at German launch](https://crowdin.com/blog/best-practices-for-ui-localization) on *"Herunterladen und Offline ansehen."*
 - A SwiftUI [`Text` truncation bug that appears only in German, only on device](https://developer.apple.com/forums/thread/823675) — not in the Simulator.
-- Projects that [cap Dynamic Type](https://github.com/Gua-ra/gua-ios/issues/110) because layouts break above a size — hiding the bug from the users who need large text most. Crumple's guard rejects that "fix."
+- Projects that [cap Dynamic Type](https://github.com/Gua-ra/gua-ios/issues/110) because layouts break above a size — hiding the bug from the users who need large text most. ViewGuard's guard rejects that "fix."
 - [Truncated/overlapping text at larger sizes is a known Guideline 4.0 rejection](https://asoitis.com/app-review/guideline-4-0-design).
-- Apple demoed an agent loop that finds truncation at [WWDC26](https://developer.apple.com/videos/play/wwdc2026/213/) — inside Xcode, find-only. Crumple runs headless in CI, invents the breaking states, fixes, and proves the fix.
+- Apple demoed an agent loop that finds truncation at [WWDC26](https://developer.apple.com/videos/play/wwdc2026/213/) — inside Xcode, find-only. ViewGuard runs headless in CI, invents the breaking states, fixes, and proves the fix.
 
 ## Evidence so far
 
@@ -87,20 +93,20 @@ Recorded runs from the real Nexus API (passing fixes, rejected baseline, honest 
 open-source app): [`docs/`](docs/), published on GitHub Pages. All measured numbers,
 including what is *not* proven, are in [`PERFORMANCE.md`](PERFORMANCE.md).
 
-- **Live view + eyes + early stop, real run** (`20261218-204418`, `crumple fix Checkout --live`):
+- **Live view + eyes + early stop, real run** (`20261218-204418`, `viewguard fix Checkout --live`):
   the agent's two turns received the worst failing render as context (images accepted
   by Auto, no fallback; failures 62 → 10 → 3) and it stopped the moment `scroll`
   passed — `race: another candidate already passed`, 4.3k/3.9k tokens vs 16.9k/18.1k
   for a full agent run. Winner: `scroll`, 38 lines, 79.5 s. The run as the user saw it:
   [`docs/runs/20261218-204418-live.html`](docs/runs/20261218-204418-live.html)
   (screenshot cards with red boxes, live code hunks, agent turns).
-- **Agent candidate, real run** (`20261218-191014`, `crumple fix Checkout`): the
+- **Agent candidate, real run** (`20261218-191014`, `viewguard fix Checkout`): the
   tool-using agent iterated 6 `check_screen` turns against its own renders and won the
   race — all three one-shot strategies were guard-rejected, the agent's 89-line fix (a
   custom wrapping-row `Layout` no fixed strategy suggested) passed every guard on all 70
   states, 16 held out from it. 10 Nexus calls, ~5.8 min, ~17k/18k tokens.
 
-- **Real Nexus fix run** (`20261218-112704`, `crumple fix Checkout` — one command):
+- **Real Nexus fix run** (`20261218-112704`, `viewguard fix Checkout` — one command):
   4 Nexus calls (1 states + 3 racing strategies; served `deepseek-v4p1-flash-1214-ultrafast`
   and `glm-5p3`), 3,717 tokens in / 24,162 out, 68.5 s race (~2 min total). 8/8
   model-written states compiled, 70 states rendered per candidate, 18 held out from the
@@ -144,8 +150,11 @@ including what is *not* proven, are in [`PERFORMANCE.md`](PERFORMANCE.md).
 - The default-screen guard compares element frames from the accessibility tree, not pixels:
   the same screen re-rendered on a different host state differs by ~3% of pixels, which made
   pixel thresholds unreliable. The pixel diff is still recorded in the run record as information.
-- Model-written states and fixes run in temporary copies of the repo with network-blocked
-  render hosts; your files change only with `--apply`.
+- Model-written states are limited to one view expression by a token guard, appended only
+  inside the marked `viewguard:nexus-states` block of `SimlessFixtures.swift`, and rendered
+  by the network-blocked render host. Candidate fixes run in temporary copies of the repo;
+  your screen file changes only with `--apply`, and a candidate that adds file, network or
+  process APIs is rejected.
 
 ## Credits and disclosure
 

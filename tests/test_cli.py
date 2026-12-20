@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from crumple import checks, cli
+from viewguard import checks, cli
 
 
 class TestArgValidation(unittest.TestCase):

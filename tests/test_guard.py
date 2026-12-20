@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from crumple import fix, guard, pixels, report
+from viewguard import fix, guard, pixels, report
 
 
 def png(w, h, rows):
@@ -80,7 +80,7 @@ class TestEvaluateCandidateRejectsEarly(unittest.TestCase):
         # Bug regression: a failed API call inside one strategy crashed the whole race;
         # it must reject that candidate only.
         from unittest import mock
-        from crumple import nexus
+        from viewguard import nexus
 
         class FailingClient:
             def json_chat(self, *a, **k):
@@ -292,7 +292,7 @@ class TestAgentLoop(unittest.TestCase):
         self.assertIn("0 times", tool_msgs[1]["content"])
 
     def test_model_call_failure_rejects_candidate(self):
-        from crumple import nexus
+        from viewguard import nexus
 
         class Boom:
             def tool_chat(self, *a, **k):
@@ -314,7 +314,7 @@ class TestAgentLoop(unittest.TestCase):
         # Eyes: the image is context for the model; if the served route can't take
         # it, the same turn is retried text-only instead of failing the candidate.
         import json as _json
-        from crumple import nexus
+        from viewguard import nexus
 
         cdir = self.tmp / "run" / "candidate-c41"
         cdir.mkdir(parents=True)
@@ -436,6 +436,15 @@ class TestGuard(unittest.TestCase):
         self.assertIn("shrinking", guard.verdict([], [], ["lineLimit"], [])[0])
         self.assertIn("default screen changed", guard.verdict([], [], [], ["moved"])[0])
         self.assertEqual(guard.verdict([], [], [], []), [])
+        self.assertIn("unsafe APIs added", guard.verdict([], [], [], [], ["URLSession"])[0])
+
+    def test_unsafe_additions_flags_only_new_apis(self):
+        orig = 'Text("a")'
+        self.assertEqual(guard.unsafe_additions(orig, 'Text("a").onTapGesture {}'), [])
+        self.assertEqual(guard.unsafe_additions(orig, 'Text("a").onAppear { URLSession.shared }'),
+                         ["URLSession"])
+        same = "let d = Data(contentsOf: u)"
+        self.assertEqual(guard.unsafe_additions(same, same), [])
 
     def test_default_looks_same_accepts_growth_for_tap_targets(self):
         orig = [{"role": "button", "label": "Pay now", "frame": [100, 502, 87, 34]},
@@ -544,7 +553,7 @@ class TestLiveView(unittest.TestCase):
     """live.html: the run talks to the user in screenshot cards, self-refreshing."""
 
     def setUp(self):
-        from crumple import live
+        from viewguard import live
         self.live = live
         self.tmp = Path(tempfile.mkdtemp())
         self.png = self.tmp / "state.png"

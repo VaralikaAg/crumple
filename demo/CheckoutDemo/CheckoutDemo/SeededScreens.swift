@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Seeded-bug screens for Crumple's evidence run. Bug list: demo/SEEDED.md.
+// Seeded-bug screens for ViewGuard's evidence run. Bug list: demo/SEEDED.md.
 // Every screen is clean in its default state; the seeded bug only appears in a
 // grid state (large text / small phone / the .german fixture below).
 

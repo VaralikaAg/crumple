@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crumple — crash tests for SwiftUI screens</title>
-<meta name="description" content="Crumple renders a SwiftUI screen in hostile states, finds what breaks with fixed rules, has Fireworks Nexus fix it, and accepts a fix only when the re-rendered screen proves it.">
+<title>ViewGuard — crash tests for SwiftUI screens</title>
+<meta name="description" content="ViewGuard renders a SwiftUI screen in hostile states, finds what breaks with fixed rules, has Fireworks Nexus fix it, and accepts a fix only when the re-rendered screen proves it.">
 <style>
 :root {
   --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
@@ -148,18 +148,18 @@ footer .flinks a { margin-left: 1.3rem; }
 <body>
 <div class="wrap">
 <nav class="top">
-  <a class="word" href="./">crumple</a>
+  <a class="word" href="./">viewguard</a>
   <div class="navlinks">
     <a href="docs.html">docs</a>
     <a href="#start">install</a>
-    <a href="https://github.com/VaralikaAg/crumple">GitHub</a>
+    <a href="https://github.com/VaralikaAg/viewguard">GitHub</a>
   </div>
 </nav>
 
 <header class="hero">
   <div class="hero-copy">
     <h1>Crash tests for SwiftUI screens.</h1>
-    <p class="lede">Crumple renders your screen in hostile states — small phones, dark
+    <p class="lede">ViewGuard renders your screen in hostile states — small phones, dark
     mode, the largest text, long translations — finds what breaks, has Fireworks Nexus
     fix it, and accepts a fix only when the re-rendered screen proves it.</p>
     <div class="cta">
@@ -193,7 +193,7 @@ footer .flinks a { margin-left: 1.3rem; }
   <div class="reel-copy">
     <h2>Watch the whole loop.</h2>
     <p>Trip details, 24 seconds, rendered screens only. The default screen looks fine;
-    large text and German break it; Crumple circles each thing that broke, the fixers
+    large text and German break it; ViewGuard circles each thing that broke, the fixers
     race, and the proven fix comes back clean.</p>
     <ul class="ticks">
       <li>Sees the states your tests never render: small phones, dark mode, the largest text, long translations</li>
@@ -214,14 +214,15 @@ footer .flinks a { margin-left: 1.3rem; }
     <ol class="loop">
       <li><span class="n">1</span>
         <h3>break</h3>
-        <p>Crumple renders the screen headlessly across device sizes, dark mode, large
+        <p>ViewGuard renders the screen headlessly across device sizes, dark mode, large
         text and locales, plus hostile states Fireworks Nexus invents from the source.
         Some states are held out before any fixer runs.</p></li>
       <li><span class="n">2</span>
         <h3>check</h3>
-        <p>Six fixed rules read the accessibility tree and Apple Vision OCR of each
-        render: cut-off text, overlap, off-screen, small tap targets, missing labels,
-        crashes.</p></li>
+        <p>Twelve fixed rules read the accessibility tree, Apple Vision OCR and the
+        rendered pixels: cut-off text, overlap, off-screen, small tap targets, missing
+        labels, duplicate labels, tiny text, low contrast, crowded controls, fixed text
+        size, blank screens, crashes.</p></li>
       <li><span class="n">3</span>
         <h3>race</h3>
         <p>Three one-shot strategies and a tool-using agent race in parallel. The agent
@@ -239,10 +240,10 @@ footer .flinks a { margin-left: 1.3rem; }
 <div class="wrap">
 <section class="start" id="start">
   <h2>Start in three commands.</h2>
-  <pre><code>git clone https://github.com/VaralikaAg/crumple &amp;&amp; cd crumple
+  <pre><code>git clone https://github.com/VaralikaAg/viewguard &amp;&amp; cd viewguard
 pip install -e .
 export FIREWORKS_API_KEY=...
-crumple fix Checkout --live</code></pre>
+viewguard fix Checkout --live</code></pre>
   <p>Open the printed <code>live.html</code> while it runs. Add <code>--apply</code> to
   write the proven patch to your file. The one-time simless setup (macOS, Python 3) is
   two lines — <a href="docs.html#quickstart">see the docs</a>.</p>
@@ -251,7 +252,7 @@ crumple fix Checkout --live</code></pre>
 <footer>
   <span>Rendered headlessly with simless (Apache-2.0, Abacus.AI). Rules checked
   deterministically, OCR by Apple Vision. No model judged any screen.</span>
-  <span class="flinks"><a href="docs.html">docs</a><a href="https://github.com/VaralikaAg/crumple">GitHub</a></span>
+  <span class="flinks"><a href="docs.html">docs</a><a href="https://github.com/VaralikaAg/viewguard">GitHub</a></span>
 </footer>
 </div>
 
@@ -265,11 +266,11 @@ crumple fix Checkout --live</code></pre>
     { p: 0, d: 3200, main: "Looks fine.",
       sub: "Trip details, default settings. It looks right.",
       pill: "default" },
-    { p: 1, d: 2600, main: "Crumple breaks it.",
+    { p: 1, d: 2600, main: "ViewGuard breaks it.",
       sub: "The same screen, rendered in German at the largest text size.",
       pill: "German · largest text size" },
     { p: 2, d: 5200, main: "Four things break.",
-      sub: "The destination, the traveler count, the icons, the button label. Crumple points at each one — 5 findings in this state.",
+      sub: "The destination, the traveler count, the icons, the button label. ViewGuard points at each one — 5 findings in this state.",
       pill: "German · largest text size" }
   ];
   function apply(ph) {

@@ -1,7 +1,7 @@
 # Seeded screens — bug list written before running
 
-Registered before any Crumple run, so the Phase-4 evidence is honest: the expected
-bug per screen is claimed here first, then `crumple check` is run and compared.
+Registered before any ViewGuard run, so the Phase-4 evidence is honest: the expected
+bug per screen is claimed here first, then `viewguard check` is run and compared.
 
 Every buggy screen is clean in its default state; the bug only appears in one of the
 fixed grid states (large text, small phone, German fixture, dark + large text).
@@ -46,7 +46,7 @@ Expected: 0 findings in every state.
 Dark-mode-only and locale-only (non-German) bugs: the grid covers them, but no SwiftUI
 primitive in a 30-line screen breaks only there; seeding one would be theatre.
 
-## Result after running (`crumple check <Screen> --states grid`, 2026-12-18)
+## Result after running (`viewguard check <Screen> --states grid`, 2026-12-18)
 
 Run records: `../Evidence/runs/20261218-0104*` … `0106*` (summarize with
 `python3 tools/summarize.py ../Evidence/runs`).

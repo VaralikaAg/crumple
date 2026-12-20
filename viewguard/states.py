@@ -3,14 +3,14 @@
 Model-written Swift runs on this machine, so every snippet is kept to one view
 expression by a guard, and the compiler + network-blocked simless render host
 are the real boundary. Nothing here reaches the app's files: only the fixtures
-file is written, and only inside the crumple:nexus-states block.
+file is written, and only inside the viewguard:nexus-states block.
 """
 import json
 import random
 import re
 
-BLOCK_BEGIN = "    // crumple:nexus-states begin"
-BLOCK_END = "    // crumple:nexus-states end"
+BLOCK_BEGIN = "    // viewguard:nexus-states begin"
+BLOCK_END = "    // viewguard:nexus-states end"
 
 STATE_SCHEMA = {
     "type": "object",
@@ -36,8 +36,11 @@ STATE_SCHEMA = {
 # One view expression only: no imports, side effects, filesystem, network or process access.
 _UNSAFE = re.compile(
     r"\b(import|let|var|func|if|for|while|switch|return|guard|struct|class|enum|"
-    r"ProcessInfo|FileManager|URLSession|NSURL|UIApplication|dlopen|system|popen|"
-    r"exit|try|catch|await|Task|DispatchQueue|Timer|NotificationCenter)\b|[;`\n\r]"
+    r"Process|ProcessInfo|FileManager|NSFileManager|Bundle|UserDefaults|CommandLine|"
+    r"URLSession|NSURL|URL|UIApplication|NSClassFromString|Mirror|pthread|print|"
+    r"String|Data|Unsafe|unsafeBitCast|withUnsafe|dlopen|system|popen|"
+    r"exit|try|catch|await|Task|DispatchQueue|Timer|NotificationCenter)\b"
+    r"|[;`#@\n\r]|//|/\*|\\\("
 )
 
 

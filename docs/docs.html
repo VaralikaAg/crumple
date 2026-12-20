@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crumple — docs</title>
-<meta name="description" content="Install Crumple, run check and fix, and read how break, check, race and prove work.">
+<title>ViewGuard — docs</title>
+<meta name="description" content="Install ViewGuard, run check and fix, and read how break, check, race and prove work.">
 <style>
 :root {
   --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
@@ -88,11 +88,11 @@ footer .flinks a { margin-left: 1.3rem; }
 </head>
 <body>
 <nav class="top">
-  <a class="word" href="./">crumple</a>
+  <a class="word" href="./">viewguard</a>
   <div class="navlinks">
     <a href="./">overview</a>
     <a class="on" href="docs.html">docs</a>
-    <a href="https://github.com/VaralikaAg/crumple">GitHub</a>
+    <a href="https://github.com/VaralikaAg/viewguard">GitHub</a>
   </div>
 </nav>
 
@@ -102,7 +102,7 @@ footer .flinks a { margin-left: 1.3rem; }
     <li><a href="#quickstart">Quick start</a></li>
     <li><a href="#commands">Commands</a></li>
     <li><a href="#loop">How it decides</a></li>
-    <li><a href="#rules">The six rules</a></li>
+    <li><a href="#rules">The twelve rules</a></li>
     <li><a href="#states">States and fixtures</a></li>
     <li><a href="#agent">The agent loop</a></li>
     <li><a href="#strategies">Choosing fixers</a></li>
@@ -113,7 +113,7 @@ footer .flinks a { margin-left: 1.3rem; }
 
 <article>
 <h1>Docs</h1>
-<p class="lede">Crumple finds the real-world inputs that break a SwiftUI screen, has
+<p class="lede">ViewGuard finds the real-world inputs that break a SwiftUI screen, has
 Fireworks Nexus race to fix it, and accepts a fix only when the re-rendered screen
 proves it. No Simulator needed.</p>
 
@@ -125,15 +125,15 @@ git clone https://github.com/abacusai/simless &amp;&amp; cd simless
 swift build -c release
 ln -s "$PWD/.build/release/simless" ~/.local/bin/simless
 
-<span class="c"># once: install Crumple</span>
-cd crumple
+<span class="c"># once: install ViewGuard</span>
+cd viewguard
 pip install -e .
 export FIREWORKS_API_KEY=...
 
 <span class="c"># run it from inside your app repo</span>
 cd path/to/YourApp
-crumple check Checkout
-crumple fix Checkout --live</code></pre>
+viewguard check Checkout
+viewguard fix Checkout --live</code></pre>
 <p><code>check</code> renders every state and prints the failures. <code>fix</code> adds
 the race and prints the winning patch; add <code>--apply</code> to write it to your
 file. With <code>--live</code>, open the printed <code>live.html</code> in a browser
@@ -143,9 +143,9 @@ and code hunks, and the final frame stays on disk.</p>
 <code>2</code> could not run.</p>
 
 <h2 id="commands">Commands</h2>
-<h3>crumple check &lt;screen&gt;</h3>
+<h3>viewguard check &lt;screen&gt;</h3>
 <p>Breaks the screen across states and reports what fails. Never edits your source.</p>
-<h3>crumple fix &lt;screen&gt;</h3>
+<h3>viewguard fix &lt;screen&gt;</h3>
 <p>Runs <code>check</code>, then races fixers, proves the survivors and reports the
 winner. Edits your source only with <code>--apply</code>.</p>
 <table>
@@ -168,8 +168,8 @@ decides.</strong> No model ever judges whether a screen is correct.</p>
   device sizes, dark mode, large text and locales, plus hostile states that a
   Fireworks Nexus <code>model="auto"</code> call invents from the source. A held-out
   slice is set aside before any fixer runs.</li>
-  <li><strong>check.</strong> Six fixed rules read the accessibility tree and Apple
-  Vision OCR of each rendered PNG. A finding counts as caused by a state only if the
+  <li><strong>check.</strong> Twelve fixed rules read the accessibility tree, Apple
+  Vision OCR and the rendered pixels of each PNG. A finding counts as caused by a state only if the
   default state passes the same rule.</li>
   <li><strong>race.</strong> Three one-shot strategies and a bounded tool-using agent
   run in parallel, each on its own copy of the repo.</li>
@@ -178,7 +178,7 @@ decides.</strong> No model ever judges whether a screen is correct.</p>
   the default layout did not move. Among passing candidates the smallest diff wins.</li>
 </ul>
 
-<h2 id="rules">The six rules</h2>
+<h2 id="rules">The twelve rules</h2>
 <table>
   <tr><th>Rule</th><th>Fails when</th></tr>
   <tr><td>Cut-off text</td><td>The end of a button or heading label is not visible in the render (body text is a warning)</td></tr>
@@ -186,6 +186,12 @@ decides.</strong> No model ever judges whether a screen is correct.</p>
   <tr><td>Off-screen</td><td>A control is clipped at a screen edge</td></tr>
   <tr><td>Small tap target</td><td>A control is smaller than 44 × 44 pt</td></tr>
   <tr><td>No label</td><td>A control has no accessible name</td></tr>
+  <tr><td>Duplicate label</td><td>A control's text is exposed twice to accessibility</td></tr>
+  <tr><td>Tiny text</td><td>A label's frame is under 11 pt tall (body text is a warning)</td></tr>
+  <tr><td>Low contrast</td><td>Text contrast is under WCAG AA (4.5:1, or 3:1 at 24 pt+), estimated from the PNG (warning)</td></tr>
+  <tr><td>Crowded controls</td><td>Two interactive controls are closer than 8 pt apart (warning)</td></tr>
+  <tr><td>Fixed text size</td><td>A label did not grow at the largest text size — a fixed font size</td></tr>
+  <tr><td>Blank screen</td><td>The render produced no accessibility nodes</td></tr>
   <tr><td>Crash</td><td>The screen dies while rendering</td></tr>
 </table>
 
@@ -219,13 +225,13 @@ images it retries once text-only.</p>
 <p>By default all four fixers race: <code>reflow</code>, <code>wrap</code>,
 <code>scroll</code> and <code>agent</code>. The user picks beforehand with
 <code>--strategies</code>, for example a cheaper daily run:</p>
-<pre><code>crumple fix Checkout --strategies scroll,agent</code></pre>
+<pre><code>viewguard fix Checkout --strategies scroll,agent</code></pre>
 <p>The model does not pick the strategy. Nexus Auto chooses which model serves each
 call, but which fixers run is the user's flag, and which fix wins is the guard's
 verdict — the smallest proven diff.</p>
 
 <h2 id="outputs">Outputs</h2>
-<p>Each run writes <code>.crumple/runs/&lt;run-id&gt;/</code> inside the app repo
+<p>Each run writes <code>.viewguard/runs/&lt;run-id&gt;/</code> inside the app repo
 (gitignored):</p>
 <table>
   <tr><th>File</th><th>Contents</th></tr>
@@ -236,7 +242,7 @@ verdict — the smallest proven diff.</p>
 </table>
 <p>Published runs, including failures, are on the <a href="./">overview page</a>.
 Measured numbers and what is not measured are in
-<a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">PERFORMANCE.md</a>.</p>
+<a href="https://github.com/VaralikaAg/viewguard/blob/main/PERFORMANCE.md">PERFORMANCE.md</a>.</p>
 
 <h2 id="limits">Limits</h2>
 <ul>
@@ -251,8 +257,8 @@ Measured numbers and what is not measured are in
 </div>
 
 <footer>
-  <span>Crumple — crash tests for SwiftUI screens.</span>
-  <span class="flinks"><a href="./">overview</a><a href="https://github.com/VaralikaAg/crumple">GitHub</a><a href="https://github.com/VaralikaAg/crumple/blob/main/PERFORMANCE.md">proof</a></span>
+  <span>ViewGuard — crash tests for SwiftUI screens.</span>
+  <span class="flinks"><a href="./">overview</a><a href="https://github.com/VaralikaAg/viewguard">GitHub</a><a href="https://github.com/VaralikaAg/viewguard/blob/main/PERFORMANCE.md">proof</a></span>
 </footer>
 <script>
 (function () {

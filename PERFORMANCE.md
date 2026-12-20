@@ -1,4 +1,4 @@
-# Crumple — measured performance (proof sheet)
+# ViewGuard — measured performance (proof sheet)
 
 Every number below comes from a committed run record (`../Evidence/runs/<id>/run.json`),
 a published report (`docs/runs/`), or `python3 -m unittest`. Nothing is estimated.
@@ -49,7 +49,7 @@ Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
 
 ## 3. Real app we did not write — Apple `sample-food-truck`
 
-- `crumple check FoodTruck --states grid`: **88 state-caused off-screen failures** at
+- `viewguard check FoodTruck --states grid`: **88 state-caused off-screen failures** at
   large text across 7 states (33 large-text, 33 dark+large-text, 22 small+large-text),
   + 23 pre-existing. Record: `../Evidence/foodtruck/run.json` + `report.html`.
 
@@ -81,7 +81,7 @@ Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
   at 343.3 s (5 turns, 63 → 7 → 10 → 7 → 63 → 5 failures). Round 2 the agent passed in
   203.2 s (54 lines, 19 held out) while all three one-shots failed again. The budget
   fires between turns, so a stop can overshoot by one turn's duration (~43 s here).
-- Unit tests: **96 pass** (`python3 -m unittest discover -s tests`), covering the
+- Unit tests: **106 pass** (`python3 -m unittest discover -s tests`), covering the
   rules, guard (incl. a fix that deletes the label and one that shrinks text), the
   agent loop (budgets, no-progress, held-out hiding, eyes fallback, early stop),
   the live view, and the CLI.

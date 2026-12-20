@@ -351,7 +351,7 @@ def write_report(record, run_dir):
         chip = '<span class="chip pass">clean</span>'
     screen = _esc(record.get("screen"))
     body = f"""
-<div class="topbar"><span class="wordmark">crumple</span>
+<div class="topbar"><span class="wordmark">viewguard</span>
 <span class="runid">run {_esc(record.get('run_id'))}</span></div>
 <header class="sheet">
   <h1>{screen}</h1>
@@ -370,7 +370,7 @@ No model judged any screen: AI proposed, rendering decided.</footer>
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>crumple · {screen} · {_esc(record.get('run_id'))}</title>
+<title>viewguard · {screen} · {_esc(record.get('run_id'))}</title>
 <style>{TOKENS}</style></head>
 <body><main>{body}</main><script>{RUN_SCRIPT}</script></body></html>"""
     out = run_dir / "report.html"

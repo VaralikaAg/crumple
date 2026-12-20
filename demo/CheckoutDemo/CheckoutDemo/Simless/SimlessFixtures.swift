@@ -40,7 +40,7 @@ func simlessFixtures(_ r: SimlessRegistry) {
     r.add("SearchScreen") { SearchScreenView() }
     r.add("AccountScreen") { AccountScreenView() }
     r.add("ReceiptScreen") { ReceiptScreenView() }
-    // crumple:nexus-states begin
+    // viewguard:nexus-states begin
     r.add("Checkout.n0") { CheckoutView(name: "Ana", cta: "Jetzt bezahlen und Karte speichern") }
     r.add("Checkout.n1") { CheckoutView(name: "Ana", cta: "Kreditkartenzahlung") }
     r.add("Checkout.n2") { CheckoutView(name: "María de los Ángeles Fernández-Villalobos Montenegro", cta: "Pay now") }
@@ -49,6 +49,6 @@ func simlessFixtures(_ r: SimlessRegistry) {
     r.add("Checkout.n5") { CheckoutView(name: "Maximilian Alexander von Hohenberg-Schwarzenbach", cta: "Jetzt bezahlen und Karte für später speichern") }
     r.add("Checkout.n6") { CheckoutView(name: "Ana", cta: "ادفع الآن باستخدام البطاقة المحفوظة") }
     r.add("Checkout.n7") { CheckoutView(name: "Ana", cta: "Pay 1,234,567.89 EUR now") }
-    // crumple:nexus-states end
+    // viewguard:nexus-states end
 }
 #endif

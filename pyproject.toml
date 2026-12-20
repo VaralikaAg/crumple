@@ -1,16 +1,16 @@
 [project]
-name = "crumple"
+name = "viewguard"
 version = "0.1.0"
 description = "Break, fix and prove SwiftUI screens: hostile states, headless renders, verified patches."
 requires-python = ">=3.10"
 dependencies = []
 
 [project.scripts]
-crumple = "crumple.cli:main"
+viewguard = "viewguard.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["crumple"]
+packages = ["viewguard"]

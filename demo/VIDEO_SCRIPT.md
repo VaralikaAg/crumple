@@ -7,11 +7,11 @@ Nexus use. Say this line once: **"My favorite feature about Fireworks Nexus is�
 ## Before you hit record
 
 - Open two browser tabs:
-  1. `https://varalikaag.github.io/crumple/runs/20261218-204418-live.html` — the
+  1. `https://varalikaag.github.io/viewguard/runs/20261218-204418-live.html` — the
      recorded live view (screenshot cards, red boxes, code hunks, agent turns).
-  2. `https://varalikaag.github.io/crumple/runs/20261218-191014.html` — the run where
+  2. `https://varalikaag.github.io/viewguard/runs/20261218-191014.html` — the run where
      the agent won (all three one-shots rejected).
-- One terminal in `Crumple/demo/CheckoutDemo`, with the env loaded
+- One terminal in `ViewGuard/demo/CheckoutDemo`, with the env loaded
   (`set -a && source ../../.env && set +a`, `PYTHONPATH=../..`).
 - Optional third window: `../Evidence/simulator/` screenshots (headless vs device).
 
@@ -22,9 +22,9 @@ Nexus use. Say this line once: **"My favorite feature about Fireworks Nexus is�
    Say: "This screen passed review. In Germany, this button can put the order at risk —
    the label is cut off. One in three users runs larger text; nobody checks all the
    states by hand."
-2. **0:20–0:40 — The loop.** Terminal: `python3 -m crumple.cli fix Checkout --live`
+2. **0:20–0:40 — The loop.** Terminal: `python3 -m viewguard.cli fix Checkout --live`
    (show it starting; the check phase renders 70 states, then the race).
-   Say: "Crumple finds the states that break a screen, races fixes, and accepts one
+   Say: "ViewGuard finds the states that break a screen, races fixes, and accepts one
    only when the re-rendered screen proves it — no Simulator, no model judging."
 3. **0:40–1:15 — Watch it work.** Cut to the live tab refreshing:
    - the red-boxed failure card on the real render (want vs saw),

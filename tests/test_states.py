@@ -7,7 +7,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from crumple import nexus, states
+from viewguard import nexus, states
 
 REPLY = {"states": [
     {"id": "long-name", "reason": "German long delivery name", "swift": 'CheckoutView(name: "Maximiliane Freifrau von Hohenstein")'},
@@ -43,7 +43,11 @@ class TestSnippetGuard(unittest.TestCase):
 
     def test_dangerous_tokens_are_rejected(self):
         for bad in ["import UIKit", "ProcessInfo.processInfo", "try! f()", "Task {}", "exit(0)",
-                    "a; b", "let x = 1", "x\ny", "URLSession.shared"]:
+                    "a; b", "let x = 1", "x\ny", "URLSession.shared",
+                    'CheckoutView(name: "\\(Bundle.main.bundlePath)")',
+                    'CheckoutView(name: String(contentsOfFile: "/etc/passwd"))',
+                    "CheckoutView(name: Process().launch())", "CheckoutView() // c",
+                    "CheckoutView() /* c */", "#selector(foo)", "CheckoutView(name: UserDefaults.standard)"]:
             self.assertFalse(states.safe_snippet(bad), bad)
 
     def test_empty_and_long_are_rejected(self):
@@ -70,8 +74,8 @@ class TestWriteStates(unittest.TestCase):
         states.write_states(self.f, [("Checkout.n0", "CheckoutView(name: \"X\")")])
         text = self.f.read_text()
         self.assertIn('r.add("Checkout.n0") { CheckoutView(name: "X") }', text)
-        self.assertLess(text.index("crumple:nexus-states begin"), text.rindex("}"))  # inside the function
-        self.assertLess(text.index("crumple:nexus-states end"), text.index("#endif"))
+        self.assertLess(text.index("viewguard:nexus-states begin"), text.rindex("}"))  # inside the function
+        self.assertLess(text.index("viewguard:nexus-states end"), text.index("#endif"))
         self.assertIn('r.add("Checkout.german")', text)  # handwritten fixtures untouched
 
     def test_rerun_replaces_the_block_not_the_handwritten_fixtures(self):
@@ -85,7 +89,7 @@ class TestWriteStates(unittest.TestCase):
     def test_empty_entries_remove_the_block(self):
         states.write_states(self.f, [("Checkout.n0", "CheckoutView()")])
         states.write_states(self.f, [])
-        self.assertNotIn("crumple:nexus-states", self.f.read_text())
+        self.assertNotIn("viewguard:nexus-states", self.f.read_text())
 
 
 class TestInstallFilter(unittest.TestCase):

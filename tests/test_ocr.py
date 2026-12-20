@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from crumple import ocr
+from viewguard import ocr
 
 PNG = Path(__file__).parent / "data-german-ax5.png"
 # Frames from the saved render of Checkout.german at ax5, canvas 402x874 (PNG is 2x).
@@ -30,7 +30,7 @@ class TestOcrHelper(unittest.TestCase):
 
     def test_truncated_label_is_read_as_cut_off(self):
         results = ocr.read_labels(PNG, 402, 874, ITEMS)
-        from crumple import checks
+        from viewguard import checks
         cta = results[0]
         self.assertEqual(cta["want"], "Jetzt kostenpflichtig bestellen")
         self.assertFalse(checks.label_visible(cta["want"], cta["saw"]),

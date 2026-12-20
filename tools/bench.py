@@ -1,4 +1,4 @@
-"""Benchmark table from crumple run records: time, tokens, calls, guard rejections, proof.
+"""Benchmark table from viewguard run records: time, tokens, calls, guard rejections, proof.
 
 Usage: python3 tools/bench.py [runs_dir] [--all]
 By default only real-API runs are shown (mock-model runs with --all).

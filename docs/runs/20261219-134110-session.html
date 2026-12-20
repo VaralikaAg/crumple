@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crumple — recorded session 20261219-134110</title>
+<title>ViewGuard — recorded session 20261219-134110</title>
 <style>
 :root {
   --paper: #f2f3ef; --surface: #ffffff; --ink: #17222d; --muted: #5d6874;
@@ -102,7 +102,7 @@ pre.term { font: .78rem/1.5 var(--data); background: #10161d; color: #dbe3ea;
   padding: .65rem .9rem; border-radius: 5px; display: inline-block; margin: 0; }
 .meta { font-family: var(--data); font-size: .8rem; color: var(--muted); margin: .4rem 0 0; }
 </style></head><body><main>
-<div class="topbar"><span class="wordmark">Crumple</span>
+<div class="topbar"><span class="wordmark">ViewGuard</span>
 <span class="runid">recorded session 20261219-134110</span></div>
 <header class="sheet">
 <h1>The whole loop, as it happened.</h1>
@@ -111,7 +111,7 @@ pre.term { font: .78rem/1.5 var(--data); background: #10161d; color: #dbe3ea;
 </header>
 
 <h2>What was typed</h2>
-<pre class="cmd">$ python3 -m crumple.cli fix Checkout --repo demo/CheckoutDemo --live</pre>
+<pre class="cmd">$ python3 -m viewguard.cli fix Checkout --repo demo/CheckoutDemo --live</pre>
 
 <h2>The reel <span class="count">rendered screens only</span></h2>
 <video controls preload="metadata" poster="../assets/reel-poster.jpg?v=2" src="20261219-134110-session.mp4?v=2"></video>
@@ -123,7 +123,7 @@ passes. Captions and failure counts only; the full terminal output is below.</p>
 <h2>Terminal transcript <span class="count">full, unedited</span></h2>
 <details><summary>show the complete output</summary>
 <pre class="term">Checkout: 94 failure(s) across 70 states; fixing
-  live view: ~/Crumple/demo/CheckoutDemo/.crumple/runs/20261219-134110/live.html (open in a browser; it refreshes itself)
+  live view: ~/ViewGuard/demo/CheckoutDemo/.viewguard/runs/20261219-134110/live.html (open in a browser; it refreshes itself)
   round 1: racing reflow, wrap, scroll, agent
     c11 reflow  reject  (model call failed: reply hit the 16384-token cap (sent 16384); raise max_tokens or shrink the prompt)  16.3s
     c13 scroll  reject  (model call failed: reply hit the 16384-token cap (sent 16384); raise max_tokens or shrink the prompt)  16.5s
@@ -134,7 +134,7 @@ passes. Captions and failure counts only; the full terminal output is below.</p>
     c23 scroll  reject  (still failing: small_tap_target:Confirm, small_tap_target:Jetzt kostenpflichtig bestellen, small_tap_target:Kreditkartenzahlung, small_tap_target:Pay 1,234,567.89 EUR now, small_tap_target:ادفع الآن باستخدام البطاقة المحفوظة)  74.1s
     c22 wrap    reject  (still failing: cut_off_text:Jetzt bezahlen und Karte für später speichern, cut_off_text:Jetzt bezahlen und Karte speichern, cut_off_text:Jetzt kostenpflichtig bestellen)  81.0s
     c24 agent   PASS  (54 diff lines)  203.2s
-  fixed by c24 (agent): 54 changed lines; patch at ~/Crumple/demo/CheckoutDemo/.crumple/runs/20261219-134110/candidate.patch
+  fixed by c24 (agent): 54 changed lines; patch at ~/ViewGuard/demo/CheckoutDemo/.viewguard/runs/20261219-134110/candidate.patch
   re-run with --apply to write it to your file
 </pre></details>
 

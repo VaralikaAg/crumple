@@ -1,4 +1,4 @@
-"""Print one table line per crumple run record. Usage: summarize.py [runs_dir]"""
+"""Print one table line per viewguard run record. Usage: summarize.py [runs_dir]"""
 import json
 import sys
 from pathlib import Path
