@@ -24,14 +24,12 @@ Progress and per-phase checkboxes: [TODO.md](TODO.md).
 ```
 viewguard/  cli.py check/fix entry · engine.py wraps simless · checks.py fixed rules · ocr.py Vision OCR
 ocr/      main.swift — Apple Vision helper (is the end of a label visible in the PNG?)
-demo/     CheckoutDemo — sample app: 12 buggy screens + 5 good ones (bug list: demo/SEEDED.md)
-          VIDEO_SCRIPT.md — demo video shot list
 tests/    unit tests for the rules and the CLI logic
 skill/    Claude Code skill
 tools/    summarize.py (table of all run records) · live_check.py (one real Nexus call)
 ```
 
-## Run the demo
+## Run it
 
 ```sh
 # once: build simless (pinned commit in TODO.md) and link it
@@ -39,7 +37,7 @@ git clone https://github.com/abacusai/simless && cd simless && swift build -c re
 ln -s "$PWD/.build/release/simless" ~/.local/bin/simless
 
 pip install -e .
-cd demo/CheckoutDemo
+cd path/to/YourApp
 viewguard check Checkout
 viewguard fix Checkout --live     # live.html: screenshot cards + code hunks, self-refreshing
 viewguard fix Checkout --strategies scroll,agent   # fewer tokens for a daily run
@@ -121,9 +119,10 @@ including what is *not* proven, are in [`PERFORMANCE.md`](PERFORMANCE.md).
   render flagged (`Can…`, `Jetzt…`, `Maximi…`), and OCR reads the same strings on the
   device screenshot. Manual loop cost: cold boot 11 s, incremental build 9 s, relaunch +
   screenshot 12 s, text-size change 1 s (~12–22 s per state by hand).
-- **Seeded screens** (`demo/CheckoutDemo`, bug list in `demo/SEEDED.md`): 11 of 12 buggy
-  screens caught (9 as failures, 2 as body-text warnings only), 5 of 5 good screens clean,
-  the pre-existing-bug control clean (0 state-caused, 11 pre-existing).
+- **Seeded screens** (a private sample app: 12 buggy + 5 good screens, bug list written
+  before running): 11 of 12 buggy screens caught (9 as failures, 2 as body-text warnings
+  only), 5 of 5 good screens clean, the pre-existing-bug control clean (0 state-caused,
+  11 pre-existing).
 - **Open-source app** (Apple `sample-food-truck`, `../Evidence/foodtruck/`): 88
   state-caused off-screen failures at large text across 7 states, 23 pre-existing.
 - **Race timing** (Checkout, 28 states, mock model): 42.2 s wall for 3 parallel candidates

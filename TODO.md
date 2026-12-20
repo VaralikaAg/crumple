@@ -6,7 +6,7 @@ No personal names, emails or local paths belong in this repo (see Rules complian
 ## Gate 0 — render engine runs
 - [x] simless cloned (commit `72e3979`) and built, linked as `simless`
 - [x] `simless doctor` passes (Xcode 27.2, macOS 27.3, arm64)
-- [x] Demo Xcode project (`demo/CheckoutDemo`) builds via `simless up`
+- [x] Sample Xcode project builds via `simless up`
 - [x] Checkout screen renders with `simless render` (tree + PNG)
 - [x] One `model="auto"` Nexus API call succeeds; note the served model — 2026-12-18,
       `tools/live_check.py`: served `deepseek-v4p1-flash-1214-ultrafast`, 1158 ms,
@@ -14,7 +14,7 @@ No personal names, emails or local paths belong in this repo (see Rules complian
 - [x] Public GitHub repo created (`github.com/VaralikaAg/viewguard`, public, Pages live)
 
 ## Phase 1 — thin slice (Thu night – Fri noon)
-- [x] Checkout screen with the seeded German truncation bug (`demo/CheckoutDemo/CheckoutView.swift`)
+- [x] Checkout screen with the seeded German truncation bug
 - [x] `check` with handwritten states (`Checkout`, `Checkout.german` fixtures) — `viewguard/cli.py`
 - [x] Fixed state grid: text size × device × dark × German locale — `GRID` in `cli.py`
 - [x] OCR cut-off-text rule (`ocr/main.swift`, `viewguard/ocr.py`, `viewguard/checks.py`)
@@ -90,11 +90,11 @@ No personal names, emails or local paths belong in this repo (see Rules complian
       real `model="auto"` call still pending (`FIREWORKS_API_KEY`)
 
 ## Phase 4 — evidence (Sat night – Sun 16:00)
-- [x] 12 seeded screens + 5 good ones in `demo/CheckoutDemo`; bug list written before
-      running (`demo/SEEDED.md`) — grid run 2026-12-18: 11/12 buggy screens caught (9 as
+- [x] 12 seeded screens + 5 good ones in a private sample app; bug list written before
+      running — grid run 2026-12-18: 11/12 buggy screens caught (9 as
       failures, 2 as body-text warnings only), 5/5 good screens clean (0 findings),
       baseline control clean (0 state-caused, 11 pre-existing, exit 0)
-- [x] Grid-only baseline: same run, `--states grid`, no model calls (see `demo/SEEDED.md`)
+- [x] Grid-only baseline: same run, `--states grid`, no model calls 
 - [x] Grid + Nexus comparison and one-shot "make this robust" baseline (real API,
       2026-12-18): `check` kept 8/8 model states, 6–7 failure kinds the grid missed;
       `fix` run `20261218-112704` — 4 calls, 3,717 in / 24,162 out tokens, 68.5 s race,
@@ -120,7 +120,7 @@ No personal names, emails or local paths belong in this repo (see Rules complian
 ## Phase 5 — submit (Sun 16:00 – Mon 01:30)
 - [x] README with overview (who it's for, problem, approach), evidence and limits section
 - [x] Credit simless; disclose AI help (plan, spike, product code made with coding agents)
-- [x] Demo video shot list (`demo/VIDEO_SCRIPT.md`, includes the required favorite-feature line)
+- [x] Demo video shot list (kept outside the repo)
 - [ ] Submission form, recorded video and private dashboard screenshots (reports are
       published under `docs/runs/`; only real-Nexus runs)
 

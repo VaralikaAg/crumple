@@ -8,3 +8,6 @@ bin/
 .env
 *.env
 *.egg-info/
+
+# Private sample app and recording notes
+demo/

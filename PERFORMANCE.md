@@ -38,9 +38,9 @@ Reading the table honestly:
 - Served models: `deepseek-v4p1-flash-1214-ultrafast`, `glm-5p3`, `glm-5p3-flash`
   (Auto routing; per-call ledger in each `run.json`).
 
-## 2. Detection quality on seeded screens (`demo/CheckoutDemo`)
+## 2. Detection quality on seeded screens (private sample app)
 
-Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
+Bug list written before running, 12 seeded + 5 good screens:
 
 - **11 of 12 buggy screens caught** — 9 as failures, 2 as body-text warnings only
   (by design: Apple allows body truncation when the full text is reachable).
@@ -90,10 +90,10 @@ Bug list written before running (`demo/SEEDED.md`), 12 seeded + 5 good screens:
 
 - **Dollar cost per run**: the ledger keeps tokens and served model, not USD;
   per-run cost comes from the Nexus dashboard.
-- **Fix rate on screens beyond the demo app**: 12 seeded + 1 open-source app, one
+- **Fix rate on screens beyond the sample app**: 12 seeded + 1 open-source app, one
   screen each; not a broad benchmark.
 - **`overlap` and `no_label` rules end-to-end**: unit-tested on synthetic issue
-  strings only; no seeded screen triggers them (see `demo/SEEDED.md`).
+  strings only; no seeded screen triggers them.
 - **Non-Latin OCR**: Arabic/CJK labels are skipped by the cut-off rule (Vision
   misreads them even when fully visible).
 - **Render fidelity**: simless renders text 2–4% wider than a real iPhone; findings
