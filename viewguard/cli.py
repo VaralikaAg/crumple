@@ -175,9 +175,11 @@ def main(argv=None):
             print(f"viewguard: no fixture named {a.screen} (or {a.screen}.*) in SimlessFixtures.swift", file=sys.stderr)
             return 2
         if not a.no_build:
+            print(f"{a.screen}: building the app headlessly (no Simulator)…", file=sys.stderr, flush=True)
             engine.up(root)
         kept, dropped, calls, nexus_note, client = ([], [], [], None, None)
         if a.states in ("nexus", "both"):
+            print("  asking Fireworks Nexus to invent hostile states from the source…", file=sys.stderr, flush=True)
             kept, dropped, calls, nexus_note, client = nexus_states_for(
                 root, a.screen, fixtures_file, a.states)
             if nexus_note:
@@ -202,6 +204,7 @@ def main(argv=None):
         print(f"viewguard: no fixture named exactly {a.screen}; cannot take a default baseline",
               file=sys.stderr)
         return 2
+    print(f"  rendering {a.screen} in every state and checking it with fixed rules…", file=sys.stderr, flush=True)
     states, by_state, default_nodes = render_states(root, run_dir, fixtures, a.screen, nexus_meta)
     new, existing = split_findings(states, by_state, a.screen)
 
