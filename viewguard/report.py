@@ -257,49 +257,6 @@ def _agent_transcript(record):
             f'<tbody>{"".join(rows)}</tbody></table>')
 
 
-def _findings(record):
-    findings = record.get("findings", [])
-    pre = record.get("pre_existing", [])
-    parts = []
-    if findings:
-        by_rule = {}
-        for f in findings:
-            by_rule.setdefault(f["rule"], []).append(f)
-        for rule, fs in sorted(by_rule.items(), key=lambda kv: -len(kv[1])):
-            sev = "failure" if any(f["severity"] == "failure" for f in fs) else "warning"
-            rows = "".join(
-                f'<tr><td class="num">{_esc(f["state"])}</td><td>{_esc(f["detail"])}</td></tr>' for f in fs)
-            parts.append(
-                f'<details><summary>{_esc(rule)} <span class="count">{_plural(len(fs), "finding")}'
-                f' · {sev}</span></summary><table><thead><tr><th>state</th><th>what was seen</th>'
-                f'</tr></thead><tbody>{rows}</tbody></table></details>')
-    else:
-        parts.append('<p class="quiet">No findings.</p>')
-    if pre:
-        rows = "".join(f'<tr><td class="num">{_esc(f["state"])}</td><td>{_esc(f["rule"])}</td>'
-                       f'<td>{_esc(f["detail"])}</td></tr>' for f in pre)
-        parts.append(
-            f'<details><summary>Already broken in the default state '
-            f'<span class="count">{_plural(len(pre), "finding")} · listed separately</span></summary>'
-            f'<table><thead><tr><th>state</th><th>rule</th><th>what was seen</th></tr></thead>'
-            f'<tbody>{rows}</tbody></table></details>')
-    return f'<h2>Findings<span class="count">{_plural(len(findings), "state-caused finding")}</span></h2>' \
-           + "".join(parts)
-
-
-def _states(record):
-    states = record.get("states", [])
-    if not states:
-        return ""
-    held = sum(1 for s in states if s.get("held_out"))
-    rows = "".join(
-        f'<tr><td class="num">{_esc(s["id"])}</td><td>{_esc(s["source"])}</td>'
-        f'<td>{_esc(s.get("why") or "")}</td><td>{"held out" if s.get("held_out") else ""}</td></tr>'
-        for s in states)
-    return (f'<h2>States</h2><details><summary>{_plural(len(states), "state")} rendered '
-            f'<span class="count">{held} held out from the fixer</span></summary>'
-            f'<table><thead><tr><th>state</th><th>source</th><th>why</th><th></th></tr></thead>'
-            f'<tbody>{rows}</tbody></table></details>')
 
 
 def _ledger(calls):
@@ -317,16 +274,6 @@ def _ledger(calls):
             '<table><thead><tr><th>step</th><th>served model</th><th>ms</th>'
             f'<th>tokens in</th><th>tokens out</th></tr></thead><tbody>{rows}</tbody></table>')
 
-
-def _diff_html(patch):
-    if not patch:
-        return ""
-    lines = []
-    for line in patch.splitlines():
-        cls = "add" if line.startswith("+") and not line.startswith("+++") else \
-              "del" if line.startswith("-") and not line.startswith("---") else ""
-        lines.append(f'<span class="{cls}">{html.escape(line)}</span>\n')
-    return f'<h2>Patch</h2><pre class="diff">{"".join(lines)}</pre>'
 
 
 def write_report(record, run_dir):
@@ -360,9 +307,6 @@ def write_report(record, run_dir):
 {_contact_sheet(record, run_dir)}
 {_race(record)}
 {_agent_transcript(record)}
-{_findings(record)}
-{_diff_html(record.get("patch"))}
-{_states(record)}
 {_ledger(record.get("calls", []))}
 <footer>Rendered headlessly with simless; rules checked deterministically, OCR by Apple Vision.
 No model judged any screen: AI proposed, rendering decided.</footer>
